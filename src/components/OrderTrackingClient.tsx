@@ -18,6 +18,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { findOrderByQuery } from "@/data/orders";
 import { formatTRY } from "@/data/products";
 import { OrderRecord, ShipmentStage } from "@/types/store";
@@ -60,44 +61,71 @@ function stageIndex(stage: ShipmentStage): number {
 
 export function OrderTrackingClient() {
   const searchParams = useSearchParams();
-  const { orders } = useCart();
+  const { orders: localOrders } = useCart();
+  const { userOrders } = useAuth();
+
+  // Merge Postgres user orders + local/demo orders uniquely
+  const orders = React.useMemo(() => {
+    const map = new Map<string, OrderRecord>();
+    for (const o of [...userOrders, ...localOrders]) {
+      if (!map.has(o.orderNumber)) map.set(o.orderNumber, o);
+    }
+    return Array.from(map.values());
+  }, [userOrders, localOrders]);
 
   const initialQuery = searchParams.get("q") ?? "OLEA-2026-8412";
   const [query, setQuery] = useState(initialQuery);
   const [activeOrder, setActiveOrder] = useState<OrderRecord | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  const runLookup = (rawQuery: string) => {
-    const trimmed = rawQuery.trim();
-    if (!trimmed) {
-      setActiveOrder(null);
-      setNotFound(false);
-      return;
-    }
-    const found = findOrderByQuery(trimmed, orders);
-    if (found) {
-      setActiveOrder(found);
-      setNotFound(false);
-    } else {
-      setActiveOrder(null);
-      setNotFound(true);
-    }
-  };
+  const runLookup = React.useCallback(
+    async (rawQuery: string) => {
+      const trimmed = rawQuery.trim();
+      if (!trimmed) {
+        setActiveOrder(null);
+        setNotFound(false);
+        return;
+      }
+
+      setSearching(true);
+      try {
+        const res = await fetch(`/api/track?q=${encodeURIComponent(trimmed)}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.ok && data.order) {
+            setActiveOrder(data.order);
+            setNotFound(false);
+            setSearching(false);
+            return;
+          }
+        }
+      } catch {
+        // Fallback to local state if API unreachable
+      }
+
+      const foundLocal = findOrderByQuery(trimmed, orders);
+      if (foundLocal) {
+        setActiveOrder(foundLocal);
+        setNotFound(false);
+      } else {
+        setActiveOrder(null);
+        setNotFound(true);
+      }
+      setSearching(false);
+    },
+    [orders]
+  );
 
   useEffect(() => {
     const urlQuery = searchParams.get("q");
     const target = urlQuery || orders[0]?.orderNumber || "OLEA-2026-8412";
     setQuery(target);
-    const found = findOrderByQuery(target, orders);
-    if (found) {
-      setActiveOrder(found);
-      setNotFound(false);
-    } else if (urlQuery) {
-      setActiveOrder(null);
-      setNotFound(true);
-    }
-  }, [searchParams, orders]);
+    runLookup(target);
+  }, [searchParams, orders, runLookup]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,9 +176,10 @@ export function OrderTrackingClient() {
           </div>
           <button
             type="submit"
-            className="px-7 py-3.5 rounded-2xl bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark transition-colors cursor-pointer shrink-0"
+            disabled={searching}
+            className="px-7 py-3.5 rounded-2xl bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark transition-colors cursor-pointer shrink-0 disabled:opacity-60"
           >
-            Gönderiyi Sorgula
+            {searching ? "Sorgulanıyor..." : "Gönderiyi Sorgula"}
           </button>
         </form>
 

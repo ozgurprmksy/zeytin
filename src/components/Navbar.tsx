@@ -11,8 +11,11 @@ import {
   Leaf,
   ShieldCheck,
   Sparkles,
+  User,
+  LogIn,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 
 const NAV_LINKS = [
   { href: "/#urunler", label: "Ürünler" },
@@ -23,8 +26,11 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const { totalItems, openDrawer } = useCart();
+  const { user, openAuthModal } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
+
+  const firstName = user?.fullName.split(" ")[0] ?? "";
 
   return (
     <header className="sticky top-0 z-40 w-full">
@@ -83,7 +89,7 @@ export function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden md:flex items-center gap-7">
             {NAV_LINKS.map((link) => {
               const isActive = pathname === link.href;
               return (
@@ -103,14 +109,37 @@ export function Navbar() {
           </nav>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/kargo-takip"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-full border border-stone-border bg-white/80 text-anthracite hover:border-olive hover:text-olive transition-colors"
-            >
-              <Truck className="w-3.5 h-3.5 text-gold" />
-              <span>Sipariş Takip</span>
-            </Link>
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            {user ? (
+              <Link
+                href="/hesabim"
+                className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-full border border-olive/30 bg-sage-soft/75 text-olive text-xs sm:text-sm font-semibold hover:bg-sage-soft transition-colors"
+              >
+                <span className="w-5 h-5 rounded-full bg-olive text-ivory text-[11px] font-bold flex items-center justify-center">
+                  {firstName.charAt(0).toUpperCase()}
+                </span>
+                <span className="hidden sm:inline">{firstName}</span>
+              </Link>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("login")}
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full border border-stone-border bg-white/85 text-anthracite text-xs sm:text-sm font-medium hover:border-olive hover:text-olive transition-colors cursor-pointer"
+                >
+                  <LogIn className="w-3.5 h-3.5 text-gold" />
+                  <span>Giriş</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("register")}
+                  className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-olive/30 bg-cream/80 text-olive text-xs sm:text-sm font-semibold hover:bg-cream transition-colors cursor-pointer"
+                >
+                  <User className="w-3.5 h-3.5" />
+                  <span>Kayıt Ol</span>
+                </button>
+              </div>
+            )}
 
             <button
               type="button"
@@ -142,18 +171,40 @@ export function Navbar() {
               <span className="text-gold text-xs">→</span>
             </Link>
           ))}
-          <div className="pt-2 mt-2 border-t border-stone-border flex items-center justify-between text-xs text-muted px-3">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-olive" />
-              Üyeliksiz Hızlı Alışveriş
-            </span>
-            <Link
-              href="/odeme"
-              onClick={() => setMobileOpen(false)}
-              className="font-semibold text-olive underline underline-offset-2"
-            >
-              Ödemeye Geç
-            </Link>
+
+          <div className="pt-2 mt-2 border-t border-stone-border flex items-center gap-2">
+            {user ? (
+              <Link
+                href="/hesabim"
+                onClick={() => setMobileOpen(false)}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-sage-soft text-olive text-sm font-semibold text-center"
+              >
+                Hesabım ({user.fullName})
+              </Link>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    openAuthModal("login");
+                  }}
+                  className="flex-1 py-2.5 px-4 rounded-xl border border-stone-border bg-white text-anthracite text-sm font-semibold cursor-pointer"
+                >
+                  Giriş Yap
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    openAuthModal("register");
+                  }}
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-olive text-ivory text-sm font-semibold cursor-pointer"
+                >
+                  Kayıt Ol
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

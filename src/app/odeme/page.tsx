@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Lock,
@@ -17,6 +17,7 @@ import {
   Tag,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { formatTRY, PRODUCTS } from "@/data/products";
 import { OrderRecord } from "@/types/store";
 
@@ -57,10 +58,20 @@ export default function CheckoutPage() {
     addItem,
   } = useCart();
 
-  // Guest info state
+  const { user, openAuthModal, refreshUser } = useAuth();
+
+  // Guest / Member info state
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+
+  useEffect(() => {
+    if (user) {
+      setFullName((prev) => prev || user.fullName);
+      setEmail((prev) => prev || user.email);
+      setPhone((prev) => prev || user.phone);
+    }
+  }, [user]);
   const [city, setCity] = useState("İstanbul");
   const [district, setDistrict] = useState("");
   const [address, setAddress] = useState("");
@@ -169,21 +180,35 @@ export default function CheckoutPage() {
     };
   };
 
-  const handleExpressWallet = (
+  const persistOrderToDb = async (order: OrderRecord) => {
+    try {
+      await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order }),
+      });
+      if (user) {
+        await refreshUser();
+      }
+    } catch {
+      // Keep local order record even if DB request fails transiently
+    }
+  };
+
+  const handleExpressWallet = async (
     provider: "Apple Pay" | "Google Pay" | "BKM Express"
   ) => {
     setFormError(null);
     setIsSubmitting(true);
-    setTimeout(() => {
-      const order = createOrderRecord(`Tek Tıkla ${provider}`);
-      saveOrder(order);
-      clearCart();
-      setConfirmedOrder(order);
-      setIsSubmitting(false);
-    }, 650);
+    const order = createOrderRecord(`Tek Tıkla ${provider}`);
+    await persistOrderToDb(order);
+    saveOrder(order);
+    clearCart();
+    setConfirmedOrder(order);
+    setIsSubmitting(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -203,13 +228,12 @@ export default function CheckoutPage() {
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      const order = createOrderRecord();
-      saveOrder(order);
-      clearCart();
-      setConfirmedOrder(order);
-      setIsSubmitting(false);
-    }, 750);
+    const order = createOrderRecord();
+    await persistOrderToDb(order);
+    saveOrder(order);
+    clearCart();
+    setConfirmedOrder(order);
+    setIsSubmitting(false);
   };
 
   const handlePromo = (e: React.FormEvent) => {
@@ -403,13 +427,23 @@ export default function CheckoutPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Delivery Information */}
             <section className="bg-white rounded-3xl p-5 sm:p-6 border border-stone-border/80 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-editorial text-2xl font-semibold text-anthracite">
-                  1. Teslimat Bilgileri (Misafir)
+                  1. Teslimat Bilgileri {user ? "(Üye)" : "(Misafir)"}
                 </h2>
-                <span className="text-[11px] px-2.5 py-1 rounded-full bg-cream text-olive font-medium">
-                  Hesap Açmak Zorunlu Değil
-                </span>
+                {user ? (
+                  <span className="text-[11px] px-3 py-1 rounded-full bg-sage-soft text-olive font-semibold">
+                    {user.fullName} hesabıyla giriş yapıldı
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal("login")}
+                    className="text-[11px] px-3 py-1 rounded-full bg-cream text-olive font-semibold hover:bg-stone-border/70 transition-colors cursor-pointer"
+                  >
+                    Hesabınız var mı? Giriş Yap / Kayıt Ol
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

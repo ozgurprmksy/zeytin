@@ -83,6 +83,16 @@ export function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm text-ivory/75">
               <li>
+                <Link href="/giris" className="hover:text-gold-light transition-colors">
+                  Üye Girişi / Kayıt Ol
+                </Link>
+              </li>
+              <li>
+                <Link href="/hesabim" className="hover:text-gold-light transition-colors">
+                  Hesabım & Siparişlerim
+                </Link>
+              </li>
+              <li>
                 <Link href="/kargo-takip" className="hover:text-gold-light transition-colors">
                   Anlık Kargo Takip
                 </Link>
