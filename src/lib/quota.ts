@@ -37,7 +37,7 @@ export async function getUserQuota(userId: number): Promise<UserQuotaStatus> {
     `
     SELECT COUNT(*)::text AS cnt
     FROM usage_logs
-    WHERE user_id = $1 AND created_at >= $2
+    WHERE user_id = $1 AND action_type = 'chat' AND created_at >= $2
     `,
     [userId, startOfDay]
   );
@@ -51,7 +51,7 @@ export async function getUserQuota(userId: number): Promise<UserQuotaStatus> {
     `
     SELECT id, action_type, action_label, created_at
     FROM usage_logs
-    WHERE user_id = $1 AND created_at >= $2
+    WHERE user_id = $1 AND action_type = 'chat' AND created_at >= $2
     ORDER BY created_at DESC
     LIMIT 10
     `,
@@ -78,7 +78,7 @@ export async function getUserQuota(userId: number): Promise<UserQuotaStatus> {
 
 export async function consumeUserQuota(
   userId: number,
-  actionType: "advisor" | "order" | "track" | "chat",
+  actionType: "chat",
   actionLabel: string,
   metadata: Record<string, unknown> = {}
 ): Promise<{
@@ -91,7 +91,7 @@ export async function consumeUserQuota(
     return {
       allowed: false,
       quota: current,
-      error: `Günlük kullanım kotanız (${current.used}/${current.limit} hak) doldu. Kotanız her gün gece yarısı otomatik olarak yenilenir.`,
+      error: `Günlük chatbot soru sorma kotanız (${current.used}/${current.limit} hak) doldu. Kotanız her gün gece yarısı otomatik olarak yenilenir.`,
     };
   }
 

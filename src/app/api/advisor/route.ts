@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { consumeUserQuota } from "@/lib/quota";
+import { getUserQuota } from "@/lib/quota";
 import { PRODUCTS } from "@/data/products";
 
 type UsagePurpose = "raw-breakfast" | "cooking" | "polyphenol" | "olive-pairing";
@@ -39,24 +39,7 @@ export async function POST(request: NextRequest) {
       "olive-pairing": "Doğal Sofralık Zeytin Seçimi",
     };
 
-    const quotaCheck = await consumeUserQuota(
-      user.id,
-      "advisor",
-      `Kalite & Hasat Analizi (${purposeLabels[usagePurpose]})`,
-      { usagePurpose, tasteProfile, householdSize }
-    );
-
-    if (!quotaCheck.allowed) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "QUOTA_EXCEEDED",
-          error: quotaCheck.error,
-          quota: quotaCheck.quota,
-        },
-        { status: 429 }
-      );
-    }
+    const quota = await getUserQuota(user.id);
 
     // Choose best-matching product from catalog
     let product = PRODUCTS[0];
@@ -97,7 +80,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      quota: quotaCheck.quota,
+      quota,
       analysis: {
         summaryTitle: `${purposeLabels[usagePurpose]} için En Doğru Eşleşme`,
         recommendedProduct: {

@@ -16,7 +16,6 @@ import {
   Clock,
   CreditCard,
   AlertCircle,
-  Gauge,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
@@ -64,7 +63,7 @@ export function OrderTrackingClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { orders: localOrders } = useCart();
-  const { user, userOrders, quota, loading: authLoading, refreshUser } = useAuth();
+  const { user, userOrders, loading: authLoading } = useAuth();
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -85,12 +84,11 @@ export function OrderTrackingClient() {
   const [query, setQuery] = useState(initialQuery);
   const [activeOrder, setActiveOrder] = useState<OrderRecord | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [quotaError, setQuotaError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
   const runLookup = React.useCallback(
-    async (rawQuery: string, consumeQuota = false) => {
+    async (rawQuery: string) => {
       const trimmed = rawQuery.trim();
       if (!trimmed) {
         setActiveOrder(null);
@@ -98,31 +96,16 @@ export function OrderTrackingClient() {
         return;
       }
 
-      setQuotaError(null);
       setSearching(true);
       try {
-        const res = await fetch(
-          `/api/track?q=${encodeURIComponent(trimmed)}${
-            consumeQuota ? "&consume=1" : ""
-          }`,
-          { cache: "no-store" }
-        );
+        const res = await fetch(`/api/track?q=${encodeURIComponent(trimmed)}`, {
+          cache: "no-store",
+        });
         if (res.status === 401) {
           router.replace("/giris?next=/kargo-takip&reason=auth_required");
           return;
         }
         const data = await res.json();
-        if (consumeQuota) {
-          await refreshUser();
-        }
-        if (res.status === 429) {
-          setQuotaError(
-            data.error ||
-              "Günlük kullanım kotanız doldu. Kotanız gece yarısı yenilenecektir."
-          );
-          setSearching(false);
-          return;
-        }
         if (res.ok && data.ok && data.order) {
           setActiveOrder(data.order);
           setNotFound(false);
@@ -143,7 +126,7 @@ export function OrderTrackingClient() {
       }
       setSearching(false);
     },
-    [orders, router, refreshUser]
+    [orders, router]
   );
 
   useEffect(() => {
@@ -151,12 +134,12 @@ export function OrderTrackingClient() {
     const urlQuery = searchParams.get("q");
     const target = urlQuery || orders[0]?.orderNumber || "ATA-2026-8412";
     setQuery(target);
-    runLookup(target, false);
+    runLookup(target);
   }, [searchParams, orders, runLookup, user]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    runLookup(query, true);
+    runLookup(query);
   };
 
   const handleCopyTracking = async (code: string) => {
@@ -186,30 +169,7 @@ export function OrderTrackingClient() {
           Sipariş numaranızı, kayıtlı telefon numaranızı veya e-posta adresinizi
           girerek gönderinizin anlık durumunu aşama aşama takip edin.
         </p>
-        {quota && (
-          <div className="mt-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-stone-border text-xs font-semibold text-anthracite">
-            <Gauge className="w-3.5 h-3.5 text-olive" />
-            <span>
-              Kalan Günlük Sorgu & İşlem Hakkınız:{" "}
-              <strong className="text-olive">
-                {quota.remaining}/{quota.limit}
-              </strong>
-            </span>
-          </div>
-        )}
       </div>
-
-      {quotaError && (
-        <div className="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs sm:text-sm text-amber-950 flex flex-wrap items-center justify-between gap-2">
-          <span>{quotaError}</span>
-          <Link
-            href="/hesabim"
-            className="font-bold text-olive underline underline-offset-2"
-          >
-            Kota Detayını Gör →
-          </Link>
-        </div>
-      )}
 
       {/* Search Card */}
       <div className="bg-white rounded-3xl p-5 sm:p-6 border border-stone-border shadow-xs mb-8">

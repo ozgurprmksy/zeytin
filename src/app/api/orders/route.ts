@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureSchema, getPool } from "@/lib/db";
-import { consumeUserQuota } from "@/lib/quota";
 import { OrderRecord } from "@/types/store";
 
 export async function POST(request: NextRequest) {
@@ -32,25 +31,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { ok: false, error: "Geçersiz sipariş verisi." },
         { status: 400 }
-      );
-    }
-
-    const quotaCheck = await consumeUserQuota(
-      user.id,
-      "order",
-      `Sipariş Oluşturma (${order.orderNumber})`,
-      { orderNumber: order.orderNumber, totalAmount: order.totalAmount }
-    );
-
-    if (!quotaCheck.allowed) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "QUOTA_EXCEEDED",
-          error: quotaCheck.error,
-          quota: quotaCheck.quota,
-        },
-        { status: 429 }
       );
     }
 
@@ -170,7 +150,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { ok: true, order, invoiceNumber, quota: quotaCheck.quota },
+      { ok: true, order, invoiceNumber },
       { status: 201 }
     );
   } catch (err) {

@@ -51,7 +51,6 @@ export default function OliveAdvisorPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [quotaReached, setQuotaReached] = useState(false);
   const [result, setResult] = useState<AdvisorResult | null>(null);
 
   useEffect(() => {
@@ -63,7 +62,6 @@ export default function OliveAdvisorPage() {
   const handleAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setQuotaReached(false);
     setSubmitting(true);
 
     try {
@@ -80,15 +78,6 @@ export default function OliveAdvisorPage() {
 
       const data = await res.json();
       await refreshUser();
-
-      if (res.status === 429) {
-        setQuotaReached(true);
-        setError(
-          data.error ||
-            "Günlük kullanım kotanız doldu. Yarın tekrar deneyebilirsiniz."
-        );
-        return;
-      }
 
       if (!res.ok || !data.ok) {
         setError(data.error || "Analiz oluşturulamadı.");
@@ -113,7 +102,6 @@ export default function OliveAdvisorPage() {
 
   const remaining = quota?.remaining ?? 0;
   const limit = quota?.limit ?? 5;
-  const used = quota?.used ?? 0;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10">
@@ -148,7 +136,7 @@ export default function OliveAdvisorPage() {
             <Gauge className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-[11px] text-muted">Günlük Kullanım Kotanız</div>
+            <div className="text-[11px] text-muted">Günlük Chatbot Soru Kotanız</div>
             <div className="text-sm font-bold text-anthracite">
               Kalan Hak:{" "}
               <span className={remaining === 0 ? "text-red-700" : "text-olive"}>
@@ -264,37 +252,24 @@ export default function OliveAdvisorPage() {
             </div>
           </div>
 
-          {/* Quota Warning or Error */}
-          {(error || remaining === 0) && (
-            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-2">
-              <div className="flex items-start gap-2 font-semibold">
-                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                <span>
-                  {error ||
-                    `Günlük kullanım kotanız (${used}/${limit}) doldu. Kotanız her gün gece yarısı (UTC 00:00) otomatik yenilenir.`}
-                </span>
-              </div>
-              <Link
-                href="/hesabim"
-                className="inline-flex items-center gap-1 font-bold text-olive underline underline-offset-2"
-              >
-                <span>Hesabım panelinden kota detaylarını incele →</span>
-              </Link>
+          {/* Error Alert */}
+          {error && (
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2 font-semibold">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <span>{error}</span>
             </div>
           )}
 
           <button
             type="submit"
-            disabled={submitting || remaining === 0 || quotaReached}
+            disabled={submitting}
             className="w-full py-3.5 px-5 rounded-full bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Sparkles className="w-4 h-4 text-gold-light" />
             <span>
               {submitting
                 ? "Analiz Hazırlanıyor..."
-                : remaining === 0
-                ? "Günlük Kota Doldu (0/5)"
-                : "Kişisel Analiz Oluştur (1 Hak Kullanır)"}
+                : "Kişisel Ürün & Kalite Eşleşmesi Göster"}
             </span>
           </button>
         </form>

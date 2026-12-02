@@ -123,7 +123,7 @@ export async function GET() {
         u.created_at,
         COALESCE((
           SELECT COUNT(*) FROM usage_logs ul
-          WHERE ul.user_id = u.id AND ul.created_at >= $1
+          WHERE ul.user_id = u.id AND ul.action_type = 'chat' AND ul.created_at >= $1
         ), 0)::text AS today_used,
         COALESCE((
           SELECT COUNT(*) FROM orders o
@@ -150,7 +150,7 @@ export async function GET() {
       `
     ),
     pool.query<{ cnt: string }>(
-      `SELECT COUNT(*)::text AS cnt FROM usage_logs WHERE created_at >= $1`,
+      `SELECT COUNT(*)::text AS cnt FROM usage_logs WHERE action_type = 'chat' AND created_at >= $1`,
       [startOfDay]
     ),
     pool.query<{ cnt: string }>(

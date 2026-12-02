@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { DbOrderRow, ensureSchema, getPool, rowToOrderRecord } from "@/lib/db";
-import { consumeUserQuota, getUserQuota } from "@/lib/quota";
 
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
@@ -17,7 +16,6 @@ export async function GET(request: NextRequest) {
   }
 
   const query = request.nextUrl.searchParams.get("q") ?? "";
-  const consume = request.nextUrl.searchParams.get("consume") === "1";
   const trimmed = query.trim();
 
   if (!trimmed) {
@@ -25,29 +23,6 @@ export async function GET(request: NextRequest) {
       { ok: false, error: "Lütfen sipariş numarası, telefon veya e-posta girin." },
       { status: 400 }
     );
-  }
-
-  let quota = await getUserQuota(user.id);
-
-  if (consume) {
-    const quotaCheck = await consumeUserQuota(
-      user.id,
-      "track",
-      `Kargo Sorgulama (${trimmed})`,
-      { query: trimmed }
-    );
-    if (!quotaCheck.allowed) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "QUOTA_EXCEEDED",
-          error: quotaCheck.error,
-          quota: quotaCheck.quota,
-        },
-        { status: 429 }
-      );
-    }
-    quota = quotaCheck.quota;
   }
 
   try {
@@ -76,7 +51,6 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({
         ok: true,
         order: rowToOrderRecord(rows[0]),
-        quota,
       });
     }
   } catch (err) {
@@ -88,7 +62,7 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json(
-    { ok: false, error: "Bu bilgilere ait bir gönderi bulunamadı.", quota },
+    { ok: false, error: "Bu bilgilere ait bir gönderi bulunamadı." },
     { status: 404 }
   );
 }

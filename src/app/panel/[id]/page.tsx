@@ -307,11 +307,11 @@ export default function PersonalUserPanelPage() {
                 </div>
                 <div>
                   <h2 className="font-editorial text-2xl font-semibold text-anthracite leading-tight">
-                    Günlük Kullanım Kotanız
+                    Günlük Chatbot Soru Kotanız
                   </h2>
                   <p className="text-xs text-muted">
-                    Chatbot soruları, Hasat Danışmanı analizleri, sipariş ve
-                    manuel kargo sorguları dahildir.
+                    Kota yalnızca Hasat & Kalite Danışmanı Chatbot sorularında
+                    geçerlidir; sipariş ve kargo takibi sınırsızdır.
                   </p>
                 </div>
               </div>

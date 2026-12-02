@@ -16,7 +16,6 @@ import {
   Sparkles,
   UserCheck,
   Tag,
-  Gauge,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
@@ -61,7 +60,7 @@ export default function CheckoutPage() {
   } = useCart();
 
   const router = useRouter();
-  const { user, quota, loading: authLoading, refreshUser } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useAuth();
 
   // Member info state
   const [fullName, setFullName] = useState("");
@@ -234,7 +233,7 @@ export default function CheckoutPage() {
     const order = createOrderRecord(`Tek Tıkla ${provider}`);
     const saved = await persistOrderToDb(order);
     if (!saved.ok) {
-      setFormError(saved.error || "Günlük sipariş kotanız dolmuş olabilir.");
+      setFormError(saved.error || "Sipariş oluşturulamadı. Lütfen tekrar deneyin.");
       setIsSubmitting(false);
       return;
     }
@@ -415,15 +414,6 @@ export default function CheckoutPage() {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-olive font-medium">
-          {quota && (
-            <Link
-              href="/hesabim"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gold-light border border-gold/30 text-anthracite font-semibold"
-            >
-              <Gauge className="w-3.5 h-3.5 text-olive" />
-              Kalan Günlük Hak: {quota.remaining}/{quota.limit}
-            </Link>
-          )}
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sage-soft">
             <Lock className="w-3.5 h-3.5" /> 256-Bit SSL
           </span>
