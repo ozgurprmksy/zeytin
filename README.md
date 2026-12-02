@@ -1,46 +1,85 @@
-# OLEA Kuzey Ege — Doğal Zeytin & Zeytinyağı E-Ticaret Platformu
+# OLEA Kuzey Ege — Doğal Zeytin & Zeytinyağı E-Ticaret ve Okuryazarlık Platformu
 
-Vercel üzerinde yayınlanmaya hazır, **Next.js (App Router) + TypeScript + Tailwind CSS** ile geliştirilmiş modern, mobil öncelikli (mobile-first) doğal zeytin ve zeytinyağı e-ticaret web uygulaması.
+Canlı adres: **https://kurszeytin.vercel.app**
 
-## Öne Çıkan Özellikler
+**Next.js (App Router) + TypeScript + Tailwind CSS + PostgreSQL** ile geliştirilmiş; Kuzey Ege doğal zeytin ve zeytinyağı ticaretini, tüketici **zeytinyağı okuryazarlığı** ve güvenli üye/kota yönetimiyle birleştiren full-stack web uygulamasıdır.
 
-- **Tasarım Dili:** Zeytin yeşili (`#2E3D2D`), sıcak kırık beyaz/krem (`#FAF8F3` / `#F2EDE2`), altın sarısı (`#B88A3B`) vurgular ve yüksek kontrastlı antrasit tipografi (`Cormorant Garamond` + `Plus Jakarta Sans`).
-- **Ana Sayfa & Ürün Vitrini (`/`):**
-  - Özel üretilmiş yüksek çözünürlüklü editorial hero alanı ve 2026 hasat metrikleri
-  - Kategoriye göre anlık filtreleme (`Erken Hasat`, `Soğuk Sıkım`, `Siyah Zeytin`, `Yeşil Zeytin`, `Hediye Setleri`), arama ve sıralama
-  - Kart üzerinden doğrudan ambalaj/boyut (`500 ml`, `1 L`, `5 L Teneke`) seçip sepete ekleme
-  - Hasat & üretim hikayesi ve laboratuvar analiz özeti
-- **Gelişmiş Ürün Detay Sayfası (`/urun/[slug]`):**
-  - Yakınlaştırılabilir (zoom) + tam ekran lightbox destekli çoklu ürün galerisi
-  - Yapılandırılmış teknik bilgi kartları (hasat yılı, asit oranı, sıkım tekniği, yöre/menşei, polifenol değeri) ve sekmeli tadım/kullanım/kargo bilgileri
-  - Doğrulanmış satın alma rozetli yıldızlı puanlama, fotoğraflı müşteri yorumları, filtreleme (`Tümü`, `Fotoğraflı`, `5 Yıldız`, `4 Yıldız`) ve yeni yorum ekleme formu
-- **Yan Sepet (Drawer Cart) & Üyeliksiz Hızlı Ödeme (`/odeme`):**
-  - Sayfadan ayrılmadan açılan yan sepet, ücretsiz kargo ilerleme çubuğu ve indirim kodu (`EGE10` ile %10 indirim)
-  - Üyeliksiz (Misafir) alışveriş akışı, tek tıkla dijital cüzdanlar (`Apple Pay`, `Google Pay`, `BKM Express`), 3D Secure kredi kartı ve kapıda ödeme seçenekleri
-- **Güvenli Kargo Takip Sistemi (`/kargo-takip` & `/api/track`):**
-  - Sipariş numarası, telefon veya e-posta ile anlık sorgulama
-  - 4 aşamalı görsel takip çubuğu (`Sipariş Alındı → Hazırlanıyor → Kargoya Verildi → Teslim Edildi`), KVKK uyumlu maskelenmiş adres görünümü ve hareket geçmişi
-  - Ödeme ekranında oluşturulan yeni siparişler anında takip edilebilir.
+---
 
-## Demo Verileri
+## Hedeflenen Problem ve Öğrenme Çıktısı (Eğitsel Değer)
 
+### Hangi Problemi Çözüyor?
+Türkiye'de zeytin ve zeytinyağı tüketicilerinin karşılaştığı en büyük sorun **etiket okuryazarlığı eksikliği ve gıda güveni problemidir**. Tüketiciler çoğu zaman:
+- *Serbest yağ asitliğinin (%0.2–%0.8)* ne anlama geldiğini,
+- *Soğuk sıkım (≤27°C)* ile yüksek ısılı endüstriyel sıkım arasındaki *polifenol / antioksidan* farkını,
+- *Kostiksiz doğal fermantasyon* zeytin ile kimyasal hızlandırıcılı ürün arasındaki farkı,
+- Hangi yağın çiğ kahvaltı, hangisinin zeytinyağlı yemek için daha uygun olduğunu ve nasıl saklanması gerektiğini bilmekte zorlanır.
+
+### Hedeflenen Öğrenme Çıktısı
+Bu platformu kullanan bir ziyaretçi veya öğrenci/tüketici:
+1. Ürün kartlarındaki **laboratuvar analiz metriklerini** (oleik asit, peroksit, polifenol, hasat yılı, sıkım sıcaklığı) okuyarak gerçek natürel sızma zeytinyağını ayırt etmeyi öğrenir.
+2. **Hasat & Kalite Danışmanı (`/tadik-danismani`)** aracılığıyla kendi kullanım amacına (kahvaltı, yemek, polifenol desteği, sofralık zeytin) göre bilimsel gerekçeli öneriler ve saklama/etiket okuma bilgisi edinir.
+3. Uçtan uca güvenli e-ticaret, kimlik doğrulama, yetkilendirme ve kullanıcı bazlı kota takibi deneyimini canlı olarak gözlemler.
+
+---
+
+## Temel Özellikler
+
+### 1. Tasarım Dili ve Duyarlı Arayüz
+- **Marka Kimliği:** Zeytin yeşili (`#2E3D2D`), sıcak kırık beyaz/krem (`#FAF8F3` / `#F2EDE2`), altın sarısı (`#B88A3B`) vurgular, okunaklı antrasit tipografi (**Cormorant Garamond** + **Plus Jakarta Sans**) ve marka için özel üretilmiş 6 adet ürün/editorial fotoğrafı.
+- **Mobile-First Tasarım:** Masaüstü, tablet ve telefonlarda dokunmatik kullanıma uygun menü, yatay kaydırmalı kategori çipleri, yan sepet (drawer cart) ve yakınlaştırılabilir ürün galerisi.
+
+### 2. Mağaza, Ürün Detay ve Sepet
+- **Ana Sayfa (`/`):** Editorial Hero, kategori filtreleme (`Erken Hasat`, `Soğuk Sıkım`, `Siyah Zeytin`, `Yeşil Zeytin`, `Hediye Setleri`), arama, sıralama, hasat hikayesi ve laboratuvar analiz özeti.
+- **Gelişmiş Ürün Detay (`/urun/[slug]`):** Yakınlaştırılabilir (zoom) + tam ekran lightbox çoklu galeri, `500 ml / 1 L / 5 L Teneke` ambalaj seçimi, teknik analiz tablosu, doğrulanmış satın alma rozetli ve fotoğraflı müşteri yorumları + filtreleme.
+- **Yan Sepet (Drawer Cart):** Sayfadan ayrılmadan miktar güncelleme, ücretsiz kargo barı (`1.250 TL`) ve indirim kodu (`EGE10` ile %10 indirim).
+
+### 3. Kullanıcı Yönetimi, Yetkilendirme ve Güvenlik
+- **Kayıt Olma & Giriş Yapma (`/giris` & Modal):** `POST /api/auth/register` ve `POST /api/auth/login` üzerinden PostgreSQL `users` tablosuna kayıt ve doğrulama. Şifreler Node.js `crypto.scryptSync` + rastgele salt ile hash'lenir ve `timingSafeEqual` ile doğrulanır.
+- **Oturum Yönetimi:** 30 gün geçerli PostgreSQL `sessions` tablosu ve `HttpOnly`, `SameSite=Lax`, üretimde `Secure` çerez (`olea_session`); `/hesabim` üzerinden güvenli çıkış (`POST /api/auth/logout`).
+- **Yetkilendirme (`src/middleware.ts` + API `401`):** Temel uygulama işlevleri (`/odeme`, `/hesabim`, `/kargo-takip`, `/tadik-danismani` ve `/api/orders`, `/api/track`, `/api/advisor`, `/api/quota`) yalnızca giriş yapmış kullanıcılara açıktır. Giriş yapmayanlar otomatik olarak `/giris?next=...` sayfasına yönlendirilir ve API çağrıları `401 Unauthorized` döner.
+- **Anahtar Güvenliği:** Kodda ve Git geçmişinde hiçbir veritabanı şifresi veya API anahtarı bulunmaz; tüm bağlantılar `.env.local` ve Vercel Secret Environment Variables üzerinden sunucu katmanında çalışır.
+
+### 4. Kullanıcı Başı Günlük Kullanım Kotası ve Limit Takibi
+- **PostgreSQL `usage_logs` Tablosu (`src/lib/quota.ts`):** Her kullanıcı için **günlük 5 işlem/analiz hakkı** tanımlıdır (Hasat & Kalite Danışmanı analizi, sipariş oluşturma ve manuel kargo sorgusu).
+- **Limit Aşımı Bilgilendirmesi:** Günlük hak dolduğunda sunucu `HTTP 429 Too Many Requests` döner ve arayüzde kotanın ne zaman yenileneceği açıkça bildirilir.
+- **Kullanıcı Panelinde Limit Takibi (`/hesabim`):** Kullanıcılar **Günlük Kullanım Kotam** kartından kalan haklarını (`X / 5`), ilerleme çubuğunu, yenilenme zamanını ve bugünkü kullanım hareketlerini canlı olarak izleyebilir.
+
+---
+
+## Veritabanı Şeması (PostgreSQL)
+
+Uygulama Vercel üzerinden bağlı PostgreSQL veritabanında (`DATABASE_URL_POOLED`) aşağıdaki tabloları otomatik olarak oluşturur ve yönetir (`src/lib/db.ts`):
+
+| Tablo | Amaç |
+| :--- | :--- |
+| `users` | Kayıtlı kullanıcılar (`id`, `full_name`, `email`, `phone`, `password_hash`, `created_at`) |
+| `sessions` | Güvenli oturum anahtarları (`token`, `user_id`, `expires_at`, `created_at`) |
+| `orders` | Kullanıcı siparişleri, kalemler (`JSONB`) ve 4 aşamalı kargo hareketleri (`JSONB`) |
+| `usage_logs` | Kullanıcı başına zaman damgalı günlük kota kayıtları (`user_id`, `action_type`, `action_label`, `created_at`) |
+
+---
+
+## Yerel Kurulum ve Çalıştırma
+
+1. Bağımlılıkları yükleyin:
+   ```bash
+   npm install
+   ```
+2. Proje kökünde `.env.local` dosyası oluşturup PostgreSQL bağlantı bilgilerinizi ekleyin:
+   ```env
+   DATABASE_URL="postgres://..."
+   DATABASE_URL_POOLED="postgres://..."
+   ```
+3. Geliştirme sunucusunu başlatın:
+   ```bash
+   npm run dev
+   ```
+4. Tarayıcıda `http://localhost:3000` adresini açın.
+
+## Test Verileri
 - **İndirim Kodu:** `EGE10` (%10 hasat indirimi)
-- **Demo Sipariş Kodları:**
+- **Demo Kargo Takip Kodları (giriş yaptıktan sonra `/kargo-takip`):**
   - `OLEA-2026-8412` (Kargoya Verildi)
   - `OLEA-2026-7930` (Hazırlanıyor)
   - `OLEA-2026-6105` (Teslim Edildi)
-
-## Yerel Çalıştırma
-
-```bash
-npm install
-npm run dev
-```
-
-Tarayıcıda `http://localhost:3000` adresini açın.
-
-## Vercel'e Yayınlama (Deploy)
-
-1. Projeyi GitHub / GitLab / Bitbucket deponuza yükleyin.
-2. [Vercel](https://vercel.com) panelinden **Add New Project** ile depoyu seçin.
-3. Framework otomatik olarak **Next.js** algılanır; ek ortam değişkeni gerekmeden doğrudan **Deploy** edin.

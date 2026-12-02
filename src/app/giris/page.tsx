@@ -1,25 +1,48 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Leaf, ShieldCheck, Truck, Sparkles } from "lucide-react";
+import { Leaf, ShieldCheck, Truck, Sparkles, Lock } from "lucide-react";
 import { AuthTab, useAuth } from "@/context/AuthContext";
 import { AuthForms } from "@/components/AuthForms";
 
-export default function LoginPage() {
+function sanitizeNextPath(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+    return "/hesabim";
+  }
+  return raw;
+}
+
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, loading } = useAuth();
   const [tab, setTab] = useState<AuthTab>("login");
 
+  const nextPath = sanitizeNextPath(searchParams.get("next"));
+  const authRequired = searchParams.get("reason") === "auth_required";
+
   useEffect(() => {
     if (!loading && user) {
-      router.replace("/hesabim");
+      router.replace(nextPath);
     }
-  }, [loading, user, router]);
+  }, [loading, user, router, nextPath]);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+      {authRequired && (
+        <div className="mb-6 flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-gold-light border border-gold/40 text-anthracite text-xs sm:text-sm">
+          <Lock className="w-4 h-4 text-olive shrink-0" />
+          <span>
+            <strong>Yetkilendirme Gerekli:</strong> Sipariş, kargo takip, hesap
+            paneli ve hasat danışmanı işlevleri yalnızca giriş yapmış üyelere
+            açıktır. Giriş yaptıktan sonra kaldığınız sayfaya otomatik
+            yönlendirileceksiniz.
+          </span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
         {/* Left Editorial Column */}
         <div className="lg:col-span-5 bg-olive text-ivory rounded-3xl p-7 sm:p-9 flex flex-col justify-between relative overflow-hidden">
@@ -30,38 +53,38 @@ export default function LoginPage() {
             </div>
 
             <h1 className="font-editorial text-3xl sm:text-4xl font-semibold leading-tight">
-              Bahçeden Sofranıza Güvenli Alışveriş Deneyimi.
+              Bahçeden Sofranıza Güvenli Alışveriş & Okuryazarlık.
             </h1>
 
             <p className="text-sm text-ivory/80 leading-relaxed">
-              Üye olarak geçmiş siparişlerinizi tek ekrandan izleyebilir, teslimat
-              bilgileriniz otomatik doldurularak saniyeler içinde yeni hasat
-              siparişi verebilirsiniz.
+              Üye olarak kişiselleştirilmiş Hasat & Kalite Danışmanı&apos;nı
+              kullanabilir, günlük kullanım kotanızı takip edebilir ve tüm
+              siparişlerinizi canlı kargo ekranından izleyebilirsiniz.
             </p>
 
             <ul className="space-y-3 pt-2 text-xs sm:text-sm text-ivory/90">
               <li className="flex items-start gap-2.5">
                 <Sparkles className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>Sınırlı rekolte 2026 erken hasat şişelerinde öncelikli erişim</span>
+                <span>Günlük 5 hak Hasat Danışmanı, sipariş ve canlı takip kotası</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Truck className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>Tüm siparişlerinizde canlı 4 aşamalı kargo takibi</span>
+                <span>Tüm siparişlerinizde 4 aşamalı canlı kargo takibi</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>Üyeliksiz misafir ödeme seçeneği her zaman açıktır</span>
+                <span>PostgreSQL oturum güvenliği ve şifreli veri koruması</span>
               </li>
             </ul>
           </div>
 
           <div className="pt-8 mt-8 border-t border-ivory/15 text-xs text-ivory/70">
-            Üye olmadan devam etmek ister misiniz?{" "}
+            Ürün kataloğunu incelemek için{" "}
             <Link
-              href="/odeme"
+              href="/#urunler"
               className="text-gold-light font-semibold underline underline-offset-2"
             >
-              Misafir Ödeme →
+              Ana Sayfaya Dön →
             </Link>
           </div>
         </div>
@@ -75,17 +98,31 @@ export default function LoginPage() {
             <p className="text-sm text-muted mt-1">
               {tab === "login"
                 ? "E-posta ve şifrenizle hesabınıza güvenle giriş yapın."
-                : "Bir dakikada üye olun, siparişleriniz hesabınızda saklansın."}
+                : "Bir dakikada üye olun, siparişleriniz ve kotanız hesabınızda saklansın."}
             </p>
           </div>
 
           <AuthForms
             activeTab={tab}
             onTabChange={setTab}
-            onSuccess={() => router.push("/hesabim")}
+            onSuccess={() => router.push(nextPath)}
           />
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-4xl mx-auto px-4 py-16 text-center text-sm text-muted">
+          Giriş ekranı yükleniyor...
+        </div>
+      }
+    >
+      <LoginPageContent />
+    </Suspense>
   );
 }

@@ -98,8 +98,13 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/tadik-danismani" className="hover:text-gold-light transition-colors">
+                  Hasat & Kalite Danışmanı
+                </Link>
+              </li>
+              <li>
                 <Link href="/odeme" className="hover:text-gold-light transition-colors">
-                  Üyeliksiz Hızlı Ödeme
+                  Güvenli Hızlı Ödeme
                 </Link>
               </li>
               <li>

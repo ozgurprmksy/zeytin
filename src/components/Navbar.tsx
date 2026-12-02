@@ -19,14 +19,14 @@ import { useAuth } from "@/context/AuthContext";
 
 const NAV_LINKS = [
   { href: "/#urunler", label: "Ürünler" },
+  { href: "/tadik-danismani", label: "Hasat Danışmanı" },
   { href: "/#hasat-hikayesi", label: "Hasat & Üretim" },
-  { href: "/#yorumlar", label: "Müşteri Yorumları" },
   { href: "/kargo-takip", label: "Kargo Takip" },
 ];
 
 export function Navbar() {
   const { totalItems, openDrawer } = useCart();
-  const { user, openAuthModal } = useAuth();
+  const { user, quota, openAuthModal } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
 
@@ -119,6 +119,11 @@ export function Navbar() {
                   {firstName.charAt(0).toUpperCase()}
                 </span>
                 <span className="hidden sm:inline">{firstName}</span>
+                {quota && (
+                  <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-full bg-white text-olive text-[10px] font-bold">
+                    {quota.remaining}/{quota.limit}
+                  </span>
+                )}
               </Link>
             ) : (
               <div className="flex items-center gap-1.5">

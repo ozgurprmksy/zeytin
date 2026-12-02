@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 import { OrderRecord } from "@/types/store";
+import type { UserQuotaStatus } from "@/lib/quota";
 
 export interface ClientUser {
   id: number;
@@ -22,6 +23,7 @@ export type AuthTab = "login" | "register";
 interface AuthContextValue {
   user: ClientUser | null;
   userOrders: OrderRecord[];
+  quota: UserQuotaStatus | null;
   loading: boolean;
   isAuthModalOpen: boolean;
   authModalTab: AuthTab;
@@ -37,6 +39,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<ClientUser | null>(null);
   const [userOrders, setUserOrders] = useState<OrderRecord[]>([]);
+  const [quota, setQuota] = useState<UserQuotaStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<AuthTab>("login");
@@ -48,6 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const data = await res.json();
         setUser(data.user ?? null);
         setUserOrders(Array.isArray(data.orders) ? data.orders : []);
+        setQuota(data.quota ?? null);
       }
     } catch {
       // Keep current state on network hiccup
@@ -73,6 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setUser(null);
       setUserOrders([]);
+      setQuota(null);
     }
   };
 
@@ -81,6 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         userOrders,
+        quota,
         loading,
         isAuthModalOpen,
         authModalTab,

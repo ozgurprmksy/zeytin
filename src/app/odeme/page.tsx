@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Lock,
   ShieldCheck,
@@ -15,6 +16,7 @@ import {
   Sparkles,
   UserCheck,
   Tag,
+  Gauge,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
@@ -58,12 +60,19 @@ export default function CheckoutPage() {
     addItem,
   } = useCart();
 
-  const { user, openAuthModal, refreshUser } = useAuth();
+  const router = useRouter();
+  const { user, quota, loading: authLoading, refreshUser } = useAuth();
 
-  // Guest / Member info state
+  // Member info state
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/giris?next=/odeme&reason=auth_required");
+    }
+  }, [authLoading, user, router]);
 
   useEffect(() => {
     if (user) {
@@ -180,18 +189,33 @@ export default function CheckoutPage() {
     };
   };
 
-  const persistOrderToDb = async (order: OrderRecord) => {
+  const persistOrderToDb = async (
+    order: OrderRecord
+  ): Promise<{ ok: boolean; error?: string }> => {
     try {
-      await fetch("/api/orders", {
+      const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ order }),
       });
-      if (user) {
-        await refreshUser();
+      if (res.status === 401) {
+        router.replace("/giris?next=/odeme&reason=auth_required");
+        return { ok: false, error: "Sipariş için lütfen giriş yapın." };
       }
+      const data = await res.json();
+      await refreshUser();
+      if (!res.ok || !data.ok) {
+        return {
+          ok: false,
+          error: data.error || "Sipariş oluşturulamadı.",
+        };
+      }
+      return { ok: true };
     } catch {
-      // Keep local order record even if DB request fails transiently
+      return {
+        ok: false,
+        error: "Sunucu bağlantısı kurulamadı. Lütfen tekrar deneyin.",
+      };
     }
   };
 
@@ -201,7 +225,12 @@ export default function CheckoutPage() {
     setFormError(null);
     setIsSubmitting(true);
     const order = createOrderRecord(`Tek Tıkla ${provider}`);
-    await persistOrderToDb(order);
+    const saved = await persistOrderToDb(order);
+    if (!saved.ok) {
+      setFormError(saved.error || "Günlük sipariş kotanız dolmuş olabilir.");
+      setIsSubmitting(false);
+      return;
+    }
     saveOrder(order);
     clearCart();
     setConfirmedOrder(order);
@@ -229,7 +258,12 @@ export default function CheckoutPage() {
 
     setIsSubmitting(true);
     const order = createOrderRecord();
-    await persistOrderToDb(order);
+    const saved = await persistOrderToDb(order);
+    if (!saved.ok) {
+      setFormError(saved.error || "Sipariş oluşturulamadı.");
+      setIsSubmitting(false);
+      return;
+    }
     saveOrder(order);
     clearCart();
     setConfirmedOrder(order);
@@ -367,13 +401,22 @@ export default function CheckoutPage() {
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-gold">
             <UserCheck className="w-3.5 h-3.5" />
-            Üyeliksiz (Misafir) Hızlı Ödeme
+            Doğrulanmış Üye Hızlı Ödeme
           </span>
           <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-anthracite mt-1">
             Güvenli Sipariş Tamamlama
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-olive font-medium">
+          {quota && (
+            <Link
+              href="/hesabim"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gold-light border border-gold/30 text-anthracite font-semibold"
+            >
+              <Gauge className="w-3.5 h-3.5 text-olive" />
+              Kalan Günlük Hak: {quota.remaining}/{quota.limit}
+            </Link>
+          )}
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sage-soft">
             <Lock className="w-3.5 h-3.5" /> 256-Bit SSL
           </span>
@@ -429,20 +472,12 @@ export default function CheckoutPage() {
             <section className="bg-white rounded-3xl p-5 sm:p-6 border border-stone-border/80 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-editorial text-2xl font-semibold text-anthracite">
-                  1. Teslimat Bilgileri {user ? "(Üye)" : "(Misafir)"}
+                  1. Teslimat Bilgileri
                 </h2>
-                {user ? (
+                {user && (
                   <span className="text-[11px] px-3 py-1 rounded-full bg-sage-soft text-olive font-semibold">
-                    {user.fullName} hesabıyla giriş yapıldı
+                    {user.fullName} hesabıyla doğrulandı
                   </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal("login")}
-                    className="text-[11px] px-3 py-1 rounded-full bg-cream text-olive font-semibold hover:bg-stone-border/70 transition-colors cursor-pointer"
-                  >
-                    Hesabınız var mı? Giriş Yap / Kayıt Ol
-                  </button>
                 )}
               </div>
 

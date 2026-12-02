@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Search,
@@ -16,6 +16,7 @@ import {
   Clock,
   CreditCard,
   AlertCircle,
+  Gauge,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
@@ -60,9 +61,16 @@ function stageIndex(stage: ShipmentStage): number {
 }
 
 export function OrderTrackingClient() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { orders: localOrders } = useCart();
-  const { userOrders } = useAuth();
+  const { user, userOrders, quota, loading: authLoading, refreshUser } = useAuth();
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/giris?next=/kargo-takip&reason=auth_required");
+    }
+  }, [authLoading, user, router]);
 
   // Merge Postgres user orders + local/demo orders uniquely
   const orders = React.useMemo(() => {
@@ -77,11 +85,12 @@ export function OrderTrackingClient() {
   const [query, setQuery] = useState(initialQuery);
   const [activeOrder, setActiveOrder] = useState<OrderRecord | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [quotaError, setQuotaError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
   const runLookup = React.useCallback(
-    async (rawQuery: string) => {
+    async (rawQuery: string, consumeQuota = false) => {
       const trimmed = rawQuery.trim();
       if (!trimmed) {
         setActiveOrder(null);
@@ -89,19 +98,36 @@ export function OrderTrackingClient() {
         return;
       }
 
+      setQuotaError(null);
       setSearching(true);
       try {
-        const res = await fetch(`/api/track?q=${encodeURIComponent(trimmed)}`, {
-          cache: "no-store",
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.ok && data.order) {
-            setActiveOrder(data.order);
-            setNotFound(false);
-            setSearching(false);
-            return;
-          }
+        const res = await fetch(
+          `/api/track?q=${encodeURIComponent(trimmed)}${
+            consumeQuota ? "&consume=1" : ""
+          }`,
+          { cache: "no-store" }
+        );
+        if (res.status === 401) {
+          router.replace("/giris?next=/kargo-takip&reason=auth_required");
+          return;
+        }
+        const data = await res.json();
+        if (consumeQuota) {
+          await refreshUser();
+        }
+        if (res.status === 429) {
+          setQuotaError(
+            data.error ||
+              "Günlük kullanım kotanız doldu. Kotanız gece yarısı yenilenecektir."
+          );
+          setSearching(false);
+          return;
+        }
+        if (res.ok && data.ok && data.order) {
+          setActiveOrder(data.order);
+          setNotFound(false);
+          setSearching(false);
+          return;
         }
       } catch {
         // Fallback to local state if API unreachable
@@ -117,19 +143,20 @@ export function OrderTrackingClient() {
       }
       setSearching(false);
     },
-    [orders]
+    [orders, router, refreshUser]
   );
 
   useEffect(() => {
+    if (!user) return;
     const urlQuery = searchParams.get("q");
     const target = urlQuery || orders[0]?.orderNumber || "OLEA-2026-8412";
     setQuery(target);
-    runLookup(target);
-  }, [searchParams, orders, runLookup]);
+    runLookup(target, false);
+  }, [searchParams, orders, runLookup, user]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    runLookup(query);
+    runLookup(query, true);
   };
 
   const handleCopyTracking = async (code: string) => {
@@ -159,7 +186,30 @@ export function OrderTrackingClient() {
           Sipariş numaranızı, kayıtlı telefon numaranızı veya e-posta adresinizi
           girerek gönderinizin anlık durumunu aşama aşama takip edin.
         </p>
+        {quota && (
+          <div className="mt-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-stone-border text-xs font-semibold text-anthracite">
+            <Gauge className="w-3.5 h-3.5 text-olive" />
+            <span>
+              Kalan Günlük Sorgu & İşlem Hakkınız:{" "}
+              <strong className="text-olive">
+                {quota.remaining}/{quota.limit}
+              </strong>
+            </span>
+          </div>
+        )}
       </div>
+
+      {quotaError && (
+        <div className="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs sm:text-sm text-amber-950 flex flex-wrap items-center justify-between gap-2">
+          <span>{quotaError}</span>
+          <Link
+            href="/hesabim"
+            className="font-bold text-olive underline underline-offset-2"
+          >
+            Kota Detayını Gör →
+          </Link>
+        </div>
+      )}
 
       {/* Search Card */}
       <div className="bg-white rounded-3xl p-5 sm:p-6 border border-stone-border shadow-xs mb-8">

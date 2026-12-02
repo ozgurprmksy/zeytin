@@ -316,7 +316,7 @@ export function CartDrawer() {
               onClick={closeDrawer}
               className="w-full py-3.5 px-5 rounded-full bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark transition-all flex items-center justify-center gap-2 shadow-sm"
             >
-              <span>Üyeliksiz Hızlı Ödemeye Geç</span>
+              <span>Güvenli Ödemeye Geç</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
 
