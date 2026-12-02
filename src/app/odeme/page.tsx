@@ -196,7 +196,14 @@ export default function CheckoutPage() {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ order }),
+        body: JSON.stringify({
+          order,
+          shippingAddress: {
+            city: city.trim() || "İstanbul",
+            district: district.trim() || "Merkez",
+            fullAddress: address.trim() || order.addressMasked,
+          },
+        }),
       });
       if (res.status === 401) {
         router.replace("/giris?next=/odeme&reason=auth_required");

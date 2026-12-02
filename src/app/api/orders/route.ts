@@ -18,7 +18,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = (await request.json()) as { order?: OrderRecord };
+    const body = (await request.json()) as {
+      order?: OrderRecord;
+      shippingAddress?: {
+        city?: string;
+        district?: string;
+        fullAddress?: string;
+      };
+    };
     const order = body.order;
 
     if (!order || !order.orderNumber || !order.customerName) {
@@ -93,8 +100,77 @@ export async function POST(request: NextRequest) {
       ]
     );
 
+    // 1. Auto-issue Turkish E-Arşiv invoice (%1 food VAT)
+    const invoiceNumber = order.orderNumber.replace(/^ATA-|^OLEA-/, "FAT-");
+    const totalAmount = Math.round(order.totalAmount);
+    const taxAmount = Math.max(1, Math.round(totalAmount * 0.01));
+    const subtotalAmount = Math.max(0, totalAmount - taxAmount);
+
+    await pool.query(
+      `
+      INSERT INTO invoices (
+        invoice_number, order_number, customer_name, email, tax_no,
+        billing_address, subtotal, tax_rate, tax_amount, total_amount, status
+      )
+      VALUES ($1, $2, $3, $4, '11111111111', $5, $6, 1, $7, $8, 'issued')
+      ON CONFLICT (order_number) DO NOTHING
+      `,
+      [
+        invoiceNumber,
+        order.orderNumber,
+        order.customerName,
+        order.email,
+        order.addressMasked,
+        subtotalAmount,
+        taxAmount,
+        totalAmount,
+      ]
+    );
+
+    // 2. Save shipping address into addresses directory
+    const [cityFallback, districtFallback] = order.city
+      .split("/")
+      .map((s) => s.trim());
+    const resolvedCity = body.shippingAddress?.city || cityFallback || "İstanbul";
+    const resolvedDistrict =
+      body.shippingAddress?.district || districtFallback || "Merkez";
+    const resolvedAddress =
+      body.shippingAddress?.fullAddress || order.addressMasked;
+
+    await pool.query(
+      `
+      INSERT INTO addresses (
+        user_id, customer_name, email, phone, title, city, district, full_address, is_default
+      )
+      VALUES ($1, $2, $3, $4, 'Teslimat Adresi', $5, $6, $7, TRUE)
+      `,
+      [
+        user.id,
+        order.customerName,
+        order.email,
+        order.phone,
+        resolvedCity,
+        resolvedDistrict,
+        resolvedAddress,
+      ]
+    );
+
+    // 3. Decrement inventory stock and increment sold_count for ordered items
+    for (const item of order.items) {
+      await pool.query(
+        `
+        UPDATE inventory
+        SET stock = GREATEST(0, stock - $1),
+            sold_count = sold_count + $1,
+            updated_at = NOW()
+        WHERE product_name = $2 AND variant_label = $3
+        `,
+        [item.quantity, item.name, item.variantLabel]
+      );
+    }
+
     return NextResponse.json(
-      { ok: true, order, quota: quotaCheck.quota },
+      { ok: true, order, invoiceNumber, quota: quotaCheck.quota },
       { status: 201 }
     );
   } catch (err) {

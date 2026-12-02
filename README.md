@@ -37,7 +37,7 @@ Bu platformu kullanan bir ziyaretçi veya öğrenci/tüketici:
 ### 3. Kullanıcı Yönetimi, Yetkilendirme ve Güvenlik
 - **Kayıt Olma & Giriş Yapma (`/giris` & Modal):** `POST /api/auth/register` ve `POST /api/auth/login` üzerinden PostgreSQL `users` tablosuna kayıt ve doğrulama. Yeni kullanıcı kayıt olduğu anda otomatik olarak kendi kişisel yönetim sayfasına (`/panel/[id]`) yönlendirilir. Şifreler Node.js `crypto.scryptSync` + rastgele salt ile hash'lenir ve `timingSafeEqual` ile doğrulanır.
 - **Kişisel Kullanıcı Yönetim Sayfası (`/panel/[id]`):** Her kullanıcı yalnızca kendi ID'sine ait sayfaya erişebilir (`403 Forbidden` koruması). Profil düzenleme, günlük kota takibi, kişisel siparişler ve **Hasat & Kalite Danışmanı Chatbotu** bu sayfada yer alır.
-- **Yönetici Paneli (`/yonetim`):** Yalnızca `role = 'admin'` yetkisine sahip yöneticiye açıktır. Tüm kullanıcılar, günlük kota sıfırlama, rol yönetimi, chatbot istatistikleri ve sipariş kargo aşamaları (`Sipariş Alındı → Hazırlanıyor → Kargoya Verildi → Teslim Edildi`) canlı olarak yönetilir.
+- **Yönetici Paneli (`/yonetim`):** Yalnızca `role = 'admin'` yetkisine sahip yöneticiye açıktır. **Stok Takibi**, **Güncellenmesi Gereken Kritik Stoklar**, **E-Arşiv Fatura Yönetimi & Yazdırılabilir Önizleme**, **Sipariş Listesi & Canlı Kargo Aşaması**, **Kullanıcı Listesi & Kota Sıfırlama**, **Adres Listesi**, **Aylık Raporlama (Grafik + CSV İndirme)** ve **En Çok Satan Ürünler** bölümlerinin tamamını PostgreSQL üzerinden canlı yönetir.
 - **Orijinal Zeytinyağı Bilgilendirme Chatbotu (`POST /api/chat`):** Hem her kullanıcının kendi sayfasındaki **Hasat & Kalite Danışmanı** bölümünde hem `/tadik-danismani` sayfasında yer alır; sohbet geçmişi PostgreSQL `chat_messages` tablosunda kullanıcıya özel saklanır.
 - **Yetkilendirme (`src/middleware.ts` + API `401`/`403`):** Temel uygulama işlevleri (`/panel/[id]`, `/yonetim`, `/odeme`, `/hesabim`, `/kargo-takip`, `/tadik-danismani` ve `/api/*`) yalnızca yetkili oturumlara açıktır.
 - **Anahtar Güvenliği:** Kodda ve Git geçmişinde hiçbir veritabanı şifresi veya API anahtarı bulunmaz; tüm bağlantılar `.env.local` ve Vercel Secret Environment Variables üzerinden sunucu katmanında çalışır.
@@ -60,6 +60,9 @@ Uygulama Vercel üzerinden bağlı PostgreSQL veritabanında (`DATABASE_URL_POOL
 | `orders` | Kullanıcı siparişleri, kalemler (`JSONB`) ve 4 aşamalı kargo hareketleri (`JSONB`) |
 | `usage_logs` | Kullanıcı başına zaman damgalı günlük kota kayıtları (`user_id`, `action_type`, `action_label`, `created_at`) |
 | `chat_messages` | Her kullanıcının kişisel Hasat & Kalite Danışmanı chatbot sohbet geçmişi (`user_id`, `sender`, `content`, `topic`) |
+| `inventory` | Varyant bazlı stok takibi, kritik stok eşiği ve satış adedi (`variant_id`, `stock`, `min_threshold`, `sold_count`) |
+| `invoices` | %1 temel gıda KDV'li otomatik E-Arşiv fatura kayıtları (`invoice_number`, `order_number`, `subtotal`, `tax_amount`, `status`) |
+| `addresses` | Müşteri teslimat ve fatura adres rehberi (`customer_name`, `city`, `district`, `full_address`) |
 
 ---
 
