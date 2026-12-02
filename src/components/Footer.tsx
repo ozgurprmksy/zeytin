@@ -15,7 +15,7 @@ export function Footer() {
               </div>
               <div className="leading-none">
                 <span className="font-editorial text-2xl font-semibold tracking-[0.14em] text-ivory block">
-                  OLEA
+                  ATA
                 </span>
                 <span className="text-[10px] uppercase tracking-[0.22em] text-ivory/65 block mt-0.5">
                   Kuzey Ege • Ayvalık
@@ -137,14 +137,14 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-gold shrink-0" />
-                <span>merhaba@oleakuzeyege.com</span>
+                <span>merhaba@atakuzeyege.com</span>
               </li>
             </ul>
           </div>
         </div>
 
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ivory/60">
-          <p>© 2026 OLEA Kuzey Ege Doğal Gıda Ltd. Şti. Tüm hakları saklıdır.</p>
+          <p>© 2026 ATA Kuzey Ege Doğal Gıda Ltd. Şti. Tüm hakları saklıdır.</p>
           <div className="flex items-center gap-4">
             <span>Visa</span>
             <span>Mastercard</span>

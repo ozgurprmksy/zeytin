@@ -1,4 +1,4 @@
-# OLEA Kuzey Ege — Doğal Zeytin & Zeytinyağı E-Ticaret ve Okuryazarlık Platformu
+# ATA Kuzey Ege — Doğal Zeytin & Zeytinyağı E-Ticaret ve Okuryazarlık Platformu
 
 Canlı adres: **https://kurszeytin.vercel.app**
 
@@ -86,6 +86,6 @@ Uygulama Vercel üzerinden bağlı PostgreSQL veritabanında (`DATABASE_URL_POOL
 ## Test Verileri
 - **İndirim Kodu:** `EGE10` (%10 hasat indirimi)
 - **Demo Kargo Takip Kodları (giriş yaptıktan sonra `/kargo-takip`):**
-  - `OLEA-2026-8412` (Kargoya Verildi)
-  - `OLEA-2026-7930` (Hazırlanıyor)
-  - `OLEA-2026-6105` (Teslim Edildi)
+  - `ATA-2026-8412` (Kargoya Verildi)
+  - `ATA-2026-7930` (Hazırlanıyor)
+  - `ATA-2026-6105` (Teslim Edildi)

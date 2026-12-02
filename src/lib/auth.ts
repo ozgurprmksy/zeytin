@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { cookies } from "next/headers";
 import { ensureSchema, getPool } from "./db";
 
-export const SESSION_COOKIE_NAME = "olea_session";
+export const SESSION_COOKIE_NAME = "ata_session";
 const SESSION_TTL_DAYS = 30;
 
 export type UserRole = "user" | "admin";

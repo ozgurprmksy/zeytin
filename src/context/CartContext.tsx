@@ -31,8 +31,8 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-const CART_STORAGE_KEY = "olea_cart_v1";
-const ORDERS_STORAGE_KEY = "olea_orders_v1";
+const CART_STORAGE_KEY = "ata_cart_v1";
+const ORDERS_STORAGE_KEY = "ata_orders_v1";
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);

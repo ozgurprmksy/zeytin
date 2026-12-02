@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { OrderTrackingClient } from "@/components/OrderTrackingClient";
 
 export const metadata: Metadata = {
-  title: "Güvenli Kargo Takip | OLEA Kuzey Ege",
+  title: "Güvenli Kargo Takip | ATA Kuzey Ege",
   description:
-    "Sipariş numaranız, telefon numaranız veya e-posta adresinizle OLEA Kuzey Ege gönderinizi canlı olarak takip edin.",
+    "Sipariş numaranız, telefon numaranız veya e-posta adresinizle ATA Kuzey Ege gönderinizi canlı olarak takip edin.",
 };
 
 export default function OrderTrackingPage() {

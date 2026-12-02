@@ -51,7 +51,7 @@ function LoginPageContent() {
           <div className="space-y-5 relative z-10">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ivory/10 border border-ivory/15 text-gold-light text-xs font-semibold">
               <Leaf className="w-3.5 h-3.5" />
-              <span>OLEA Kuzey Ege Üyeliği</span>
+              <span>ATA Kuzey Ege Üyeliği</span>
             </div>
 
             <h1 className="font-editorial text-3xl sm:text-4xl font-semibold leading-tight">

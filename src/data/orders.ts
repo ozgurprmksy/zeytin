@@ -2,7 +2,7 @@ import { OrderRecord } from "@/types/store";
 
 export const DEMO_ORDERS: OrderRecord[] = [
   {
-    orderNumber: "OLEA-2026-8412",
+    orderNumber: "ATA-2026-8412",
     createdAt: "30 Kasım 2026, 14:22",
     estimatedDelivery: "2 Aralık 2026 (Bugün 18:00'e kadar)",
     customerName: "Selin Karahan",
@@ -35,7 +35,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
       {
         stage: "received",
         title: "Siparişiniz Onaylandı",
-        location: "OLEA Ayvalık Merkez",
+        location: "ATA Ayvalık Merkez",
         timestamp: "30 Kasım 2026, 14:22",
         description: "Ödemeniz 256-bit SSL ve 3D Secure ile güvenle doğrulandı.",
         completed: true,
@@ -68,7 +68,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
     ],
   },
   {
-    orderNumber: "OLEA-2026-7930",
+    orderNumber: "ATA-2026-7930",
     createdAt: "2 Aralık 2026, 09:15",
     estimatedDelivery: "4 Aralık 2026",
     customerName: "Murat Demirel",
@@ -94,7 +94,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
       {
         stage: "received",
         title: "Siparişiniz Onaylandı",
-        location: "OLEA Ayvalık Merkez",
+        location: "ATA Ayvalık Merkez",
         timestamp: "2 Aralık 2026, 09:15",
         description: "Siparişiniz başarıyla alındı ve dolum sırasına eklendi.",
         completed: true,
@@ -127,7 +127,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
     ],
   },
   {
-    orderNumber: "OLEA-2026-6105",
+    orderNumber: "ATA-2026-6105",
     createdAt: "24 Kasım 2026, 11:08",
     estimatedDelivery: "26 Kasım 2026 (Teslim Edildi)",
     customerName: "Deniz Arslan",
@@ -153,7 +153,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
       {
         stage: "received",
         title: "Siparişiniz Onaylandı",
-        location: "OLEA Ayvalık Merkez",
+        location: "ATA Ayvalık Merkez",
         timestamp: "24 Kasım 2026, 11:08",
         description: "Siparişiniz onaylandı ve hediye notunuz baskıya alındı.",
         completed: true,

@@ -55,8 +55,8 @@ export function AuthModal() {
             <div>
               <h2 className="font-editorial text-2xl font-semibold text-anthracite leading-tight">
                 {authModalTab === "login"
-                  ? "OLEA Hesabınıza Giriş"
-                  : "OLEA Ailesine Katılın"}
+                  ? "ATA Hesabınıza Giriş"
+                  : "ATA Ailesine Katılın"}
               </h2>
               <p className="text-xs text-muted mt-0.5">
                 {authModalTab === "login"

@@ -113,10 +113,10 @@ export default function CheckoutPage() {
 
   const createOrderRecord = (customPaymentLabel?: string): OrderRecord => {
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const orderNumber = `OLEA-2026-${randomSuffix}`;
+    const orderNumber = `ATA-2026-${randomSuffix}`;
     const nowText = "2 Aralık 2026, Az Önce";
     const resolvedName = fullName.trim() || "Misafir Müşteri";
-    const resolvedEmail = email.trim() || "misafir@oleakuzeyege.com";
+    const resolvedEmail = email.trim() || "misafir@atakuzeyege.com";
     const resolvedPhone = phone.trim() || "0532 000 19 84";
     const resolvedCity = city.trim() || "İstanbul";
     const resolvedDistrict = district.trim() || "Merkez";
@@ -155,7 +155,7 @@ export default function CheckoutPage() {
         {
           stage: "received",
           title: "Siparişiniz Onaylandı",
-          location: "OLEA Ayvalık Merkez",
+          location: "ATA Ayvalık Merkez",
           timestamp: nowText,
           description: `${paymentLabel} ile ödemeniz güvenle alındı. Dolum sırasına eklendi.`,
           completed: true,

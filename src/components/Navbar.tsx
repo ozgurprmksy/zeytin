@@ -81,7 +81,7 @@ export function Navbar() {
             </div>
             <div className="leading-none">
               <span className="font-editorial text-2xl sm:text-[26px] font-semibold tracking-[0.14em] text-olive block">
-                OLEA
+                ATA
               </span>
               <span className="text-[10px] uppercase tracking-[0.22em] text-muted block mt-0.5">
                 Kuzey Ege • 1984

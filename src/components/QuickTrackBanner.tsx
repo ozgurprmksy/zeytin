@@ -47,7 +47,7 @@ export function QuickTrackBanner() {
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Örn: OLEA-2026-8412"
+                  placeholder="Örn: ATA-2026-8412"
                   className="w-full pl-10 pr-3 py-3 rounded-xl bg-white text-anthracite text-sm placeholder:text-muted focus:outline-none"
                 />
               </div>
@@ -60,9 +60,9 @@ export function QuickTrackBanner() {
               </button>
             </form>
             <p className="text-[11px] text-ivory/65 mt-2.5 pl-1">
-              Demo sipariş numaraları: <code className="text-gold-light">OLEA-2026-8412</code>,{" "}
-              <code className="text-gold-light">OLEA-2026-7930</code>,{" "}
-              <code className="text-gold-light">OLEA-2026-6105</code>
+              Demo sipariş numaraları: <code className="text-gold-light">ATA-2026-8412</code>,{" "}
+              <code className="text-gold-light">ATA-2026-7930</code>,{" "}
+              <code className="text-gold-light">ATA-2026-6105</code>
             </p>
           </div>
         </div>

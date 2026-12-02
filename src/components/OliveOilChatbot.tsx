@@ -228,7 +228,7 @@ export function OliveOilChatbot({
           </div>
           <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-white border border-stone-border/80 px-4 py-3 text-xs sm:text-sm text-anthracite/90 shadow-[0_1px_4px_rgba(30,32,29,0.03)] space-y-1.5">
             <span className="text-[10px] uppercase tracking-wider font-bold text-gold block">
-              OLEA Orijinal Zeytinyağı Uzmanı
+              ATA Orijinal Zeytinyağı Uzmanı
             </span>
             <p className="leading-relaxed">
               Hoş geldiniz! Orijinal natürel sızma zeytinyağının{" "}

@@ -39,7 +39,7 @@ export const CATEGORY_OPTIONS: {
 
 export const PRODUCTS: Product[] = [
   {
-    id: "olea-eh-01",
+    id: "ata-eh-01",
     slug: "erken-hasat-soguk-sikim-ayvalik-zeytinyagi",
     name: "Erken Hasat Soğuk Sıkım Natürel Sızma",
     subtitle: "Ayvalık • 0.24% Serbest Asit • Yüksek Polifenol",
@@ -76,7 +76,7 @@ export const PRODUCTS: Product[] = [
     images: [
       {
         url: "/images/early-harvest-bottle.jpg",
-        alt: "OLEA 500 ml koyu cam şişe erken hasat zeytinyağı",
+        alt: "ATA 500 ml koyu cam şişe erken hasat zeytinyağı",
         caption: "UV korumalı koyu zümrüt cam şişe (500 ml & 1 L)",
       },
       {
@@ -86,7 +86,7 @@ export const PRODUCTS: Product[] = [
       },
       {
         url: "/images/cold-press-tin.jpg",
-        alt: "OLEA 5 litre özel laklı koruyucu teneke ambalaj",
+        alt: "ATA 5 litre özel laklı koruyucu teneke ambalaj",
         caption: "Aile tüketimi için ışık geçirmez 5 L özel gıda tenekesi",
       },
       {
@@ -174,7 +174,7 @@ export const PRODUCTS: Product[] = [
     ],
   },
   {
-    id: "olea-ss-02",
+    id: "ata-ss-02",
     slug: "kuzey-ege-soguk-sikim-naturel-sizma",
     name: "Kuzey Ege Soğuk Sıkım Natürel Sızma",
     subtitle: "Edremit Körfezi • 0.42% Asit • Yumuşak İçim",
@@ -211,12 +211,12 @@ export const PRODUCTS: Product[] = [
     images: [
       {
         url: "/images/cold-press-tin.jpg",
-        alt: "OLEA 5 L soğuk sıkım natürel sızma zeytinyağı tenekesi",
+        alt: "ATA 5 L soğuk sıkım natürel sızma zeytinyağı tenekesi",
         caption: "Mutfakların vazgeçilmezi 5 L koruyucu teneke & cam seçenekleri",
       },
       {
         url: "/images/early-harvest-bottle.jpg",
-        alt: "OLEA koyu cam şişe soğuk sıkım zeytinyağı",
+        alt: "ATA koyu cam şişe soğuk sıkım zeytinyağı",
         caption: "Sofrada kullanıma hazır 500 ml ve 1 L cam şişeler",
       },
       {
@@ -288,7 +288,7 @@ export const PRODUCTS: Product[] = [
     ],
   },
   {
-    id: "olea-fb-03",
+    id: "ata-fb-03",
     slug: "filtresiz-tas-baski-ilk-mahsul",
     name: "Filtresiz Taş Baskı İlk Mahsul",
     subtitle: "Pelitköy • 0.30% Asit • Sınırlı Rekolte",
@@ -379,7 +379,7 @@ export const PRODUCTS: Product[] = [
     ],
   },
   {
-    id: "olea-sz-04",
+    id: "ata-sz-04",
     slug: "dogal-fermente-yagli-sele-siyah-zeytin",
     name: "Doğal Fermente Yağlı Sele Siyah Zeytin",
     subtitle: "Gemlik • Kostiksiz & Az Tuzlu • 8 Ay Olgunlaşma",
@@ -415,7 +415,7 @@ export const PRODUCTS: Product[] = [
     images: [
       {
         url: "/images/black-olives-jar.jpg",
-        alt: "OLEA cam kavanoz doğal yağlı sele siyah zeytin",
+        alt: "ATA cam kavanoz doğal yağlı sele siyah zeytin",
         caption: "Soğuk sıkım zeytinyağı ve taze kekikle harmanlanmış cam kavanoz",
       },
       {
@@ -487,7 +487,7 @@ export const PRODUCTS: Product[] = [
     ],
   },
   {
-    id: "olea-yz-05",
+    id: "ata-yz-05",
     slug: "tas-kirma-limon-kekikli-yesil-zeytin",
     name: "Taş Kırma Limon & Kekikli Yeşil Zeytin",
     subtitle: "Kuzey Ege Domat • Çıtır Doku • Doğal Salamura",
@@ -523,7 +523,7 @@ export const PRODUCTS: Product[] = [
     images: [
       {
         url: "/images/green-olives-jar.jpg",
-        alt: "OLEA cam kavanoz taş kırma limonlu yeşil zeytin",
+        alt: "ATA cam kavanoz taş kırma limonlu yeşil zeytin",
         caption: "Limon dilimleri ve dağ kekiğiyle doğal cam kavanozda",
       },
       {
@@ -585,7 +585,7 @@ export const PRODUCTS: Product[] = [
     ],
   },
   {
-    id: "olea-hs-06",
+    id: "ata-hs-06",
     slug: "kuzey-ege-hasat-seckisi-hediye-seti",
     name: "Kuzey Ege Hasat Seçkisi Hediye Kutusu",
     subtitle: "Özel Kraft & Ahşap Kutu • 3'lü veya 5'li Gurme Seçki",
@@ -616,7 +616,7 @@ export const PRODUCTS: Product[] = [
     usageSuggestions: [
       "Yeni ev, bayram, yılbaşı ve özel gün hediyeleri için",
       "Kurumsal iş ortaklarına prestijli ve sağlıklı gurme armağan",
-      "İlk kez OLEA lezzetlerini keşfetmek isteyenler için tadım başlangıcı",
+      "İlk kez ATA lezzetlerini keşfetmek isteyenler için tadım başlangıcı",
     ],
     images: [
       {

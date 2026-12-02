@@ -18,10 +18,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const product = getProductBySlug(slug);
   if (!product) {
-    return { title: "Ürün Bulunamadı | OLEA Kuzey Ege" };
+    return { title: "Ürün Bulunamadı | ATA Kuzey Ege" };
   }
   return {
-    title: `${product.name} | OLEA Kuzey Ege`,
+    title: `${product.name} | ATA Kuzey Ege`,
     description: product.shortDescription,
   };
 }

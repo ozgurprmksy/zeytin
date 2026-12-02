@@ -233,7 +233,7 @@ export default function AdminDashboardPage() {
         <div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-light border border-gold/40 text-olive text-xs font-bold mb-2">
             <Shield className="w-3.5 h-3.5 text-gold" />
-            OLEA Sistem Yönetimi • Yönetici Paneli
+            ATA Sistem Yönetimi • Yönetici Paneli
           </span>
           <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-anthracite">
             Yönetici Kontrol Merkezi

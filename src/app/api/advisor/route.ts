@@ -61,14 +61,14 @@ export async function POST(request: NextRequest) {
     // Choose best-matching product from catalog
     let product = PRODUCTS[0];
     if (usagePurpose === "cooking" || tasteProfile === "mild") {
-      product = PRODUCTS.find((p) => p.id === "olea-ss-02") ?? PRODUCTS[1];
+      product = PRODUCTS.find((p) => p.id === "ata-ss-02") ?? PRODUCTS[1];
     } else if (usagePurpose === "polyphenol" && tasteProfile === "intense") {
-      product = PRODUCTS.find((p) => p.id === "olea-fb-03") ?? PRODUCTS[2];
+      product = PRODUCTS.find((p) => p.id === "ata-fb-03") ?? PRODUCTS[2];
     } else if (usagePurpose === "olive-pairing") {
       product =
         tasteProfile === "intense"
-          ? PRODUCTS.find((p) => p.id === "olea-yz-05") ?? PRODUCTS[4]
-          : PRODUCTS.find((p) => p.id === "olea-sz-04") ?? PRODUCTS[3];
+          ? PRODUCTS.find((p) => p.id === "ata-yz-05") ?? PRODUCTS[4]
+          : PRODUCTS.find((p) => p.id === "ata-sz-04") ?? PRODUCTS[3];
     }
 
     // Recommend optimal packaging size for household

@@ -23,7 +23,7 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "OLEA Kuzey Ege | Doğal Erken Hasat Zeytinyağı & Zeytin",
+  title: "ATA Kuzey Ege | Doğal Erken Hasat Zeytinyağı & Zeytin",
   description:
     "Kazdağları ve Ayvalık bahçelerinden 2026 erken hasat soğuk sıkım natürel sızma zeytinyağı ve kostiksiz doğal zeytin çeşitleri. Analizli, güvenilir, aynı gün kargo.",
   keywords: [
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     "Ayvalık zeytinyağı",
     "doğal siyah zeytin",
     "taş kırma yeşil zeytin",
-    "OLEA Kuzey Ege",
+    "ATA Kuzey Ege",
   ],
 };
 

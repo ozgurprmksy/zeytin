@@ -20,7 +20,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const sessionToken = request.cookies.get("olea_session")?.value;
+  const sessionToken = request.cookies.get("ata_session")?.value;
   if (!sessionToken) {
     const loginUrl = new URL("/giris", request.url);
     loginUrl.searchParams.set("next", `${pathname}${search}`);

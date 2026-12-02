@@ -4,8 +4,8 @@ import { DEMO_ORDERS } from "@/data/orders";
 import { OrderRecord, ShipmentStage } from "@/types/store";
 
 const globalForDb = globalThis as unknown as {
-  oleaPgPool?: Pool;
-  oleaSchemaReady?: Promise<void>;
+  ataPgPool?: Pool;
+  ataSchemaReady?: Promise<void>;
 };
 
 function getConnectionString(): string {
@@ -24,8 +24,8 @@ function getConnectionString(): string {
 }
 
 export function getPool(): Pool {
-  if (!globalForDb.oleaPgPool) {
-    globalForDb.oleaPgPool = new Pool({
+  if (!globalForDb.ataPgPool) {
+    globalForDb.ataPgPool = new Pool({
       connectionString: getConnectionString(),
       ssl: { rejectUnauthorized: false },
       max: 5,
@@ -33,7 +33,7 @@ export function getPool(): Pool {
       connectionTimeoutMillis: 10_000,
     });
   }
-  return globalForDb.oleaPgPool;
+  return globalForDb.ataPgPool;
 }
 
 async function runSchemaInit(): Promise<void> {
@@ -133,14 +133,14 @@ async function runSchemaInit(): Promise<void> {
 
   // Seed default admin account idempotently
   const adminEmail = (
-    process.env.ADMIN_EMAIL || "admin@oleakuzeyege.com"
+    process.env.ADMIN_EMAIL || "admin@atakuzeyege.com"
   ).toLowerCase();
   const existingAdmin = await pool.query(
     `SELECT id FROM users WHERE LOWER(email) = $1 LIMIT 1`,
     [adminEmail]
   );
   if (existingAdmin.rows.length === 0) {
-    const adminPassword = process.env.ADMIN_PASSWORD || "OleaAdmin2026!";
+    const adminPassword = process.env.ADMIN_PASSWORD || "AtaAdmin2026!";
     const salt = crypto.randomBytes(16).toString("hex");
     const derivedKey = crypto
       .scryptSync(adminPassword, salt, 64)
@@ -151,7 +151,7 @@ async function runSchemaInit(): Promise<void> {
       VALUES ($1, $2, $3, 'admin', $4)
       ON CONFLICT (email) DO NOTHING
       `,
-      ["OLEA Sistem Yöneticisi", adminEmail, "0850 302 19 84", `${salt}:${derivedKey}`]
+      ["ATA Sistem Yöneticisi", adminEmail, "0850 302 19 84", `${salt}:${derivedKey}`]
     );
   }
 
@@ -202,13 +202,13 @@ async function runSchemaInit(): Promise<void> {
 }
 
 export async function ensureSchema(): Promise<void> {
-  if (!globalForDb.oleaSchemaReady) {
-    globalForDb.oleaSchemaReady = runSchemaInit().catch((err) => {
-      globalForDb.oleaSchemaReady = undefined;
+  if (!globalForDb.ataSchemaReady) {
+    globalForDb.ataSchemaReady = runSchemaInit().catch((err) => {
+      globalForDb.ataSchemaReady = undefined;
       throw err;
     });
   }
-  return globalForDb.oleaSchemaReady;
+  return globalForDb.ataSchemaReady;
 }
 
 export interface DbOrderRow {

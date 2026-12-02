@@ -81,7 +81,7 @@ export function OrderTrackingClient() {
     return Array.from(map.values());
   }, [userOrders, localOrders]);
 
-  const initialQuery = searchParams.get("q") ?? "OLEA-2026-8412";
+  const initialQuery = searchParams.get("q") ?? "ATA-2026-8412";
   const [query, setQuery] = useState(initialQuery);
   const [activeOrder, setActiveOrder] = useState<OrderRecord | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -149,7 +149,7 @@ export function OrderTrackingClient() {
   useEffect(() => {
     if (!user) return;
     const urlQuery = searchParams.get("q");
-    const target = urlQuery || orders[0]?.orderNumber || "OLEA-2026-8412";
+    const target = urlQuery || orders[0]?.orderNumber || "ATA-2026-8412";
     setQuery(target);
     runLookup(target, false);
   }, [searchParams, orders, runLookup, user]);
@@ -220,7 +220,7 @@ export function OrderTrackingClient() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Sipariş No (OLEA-2026-8412), Telefon veya E-posta"
+              placeholder="Sipariş No (ATA-2026-8412), Telefon veya E-posta"
               className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-ivory border border-stone-border text-sm text-anthracite placeholder:text-muted focus:outline-none focus:border-olive focus:bg-white"
             />
           </div>

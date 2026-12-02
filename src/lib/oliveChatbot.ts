@@ -65,7 +65,7 @@ const TOPICS: KnowledgeTopic[] = [
       "boğaz",
       "bogaz",
     ],
-    answer: `**Soğuk sıkım**, zeytin hamurunun yoğrulma (malaksasyon) ve sıkım boyunca **27°C'nin altında** tutulmasıdır. OLEA Kuzey Ege'de bu sıcaklık **22–24°C** bandında korunur.
+    answer: `**Soğuk sıkım**, zeytin hamurunun yoğrulma (malaksasyon) ve sıkım boyunca **27°C'nin altında** tutulmasıdır. ATA Kuzey Ege'de bu sıcaklık **22–24°C** bandında korunur.
 
 - **Neden Önemlidir?** Sıcaklık 30°C üzerine çıktığında daha fazla litre yağ alınır (verim artar), ancak zeytinin sağlığa en faydalı bileşenleri olan **polifenoller (oleokantal, oleuropein)** ve taze yeşil meyve aromaları hızla bozulur.
 - **Boğazdaki Yakıcılık Ne Demektir?** Kaliteli soğuk sıkım erken hasat yağ içildiğinde boğazda hafif bir biberimsi yakıcılık ve dil kenarında dengeli bir acılık bırakır. Bu bir kusur değil, yüksek **oleokantal** ve polifenol zenginliğinin doğal işaretidir.`,
@@ -124,7 +124,7 @@ Gerçek natürel sızma zeytinyağını anlamanın güvenilir 4 yolu:
     ],
     answer: `Zeytinyağında **asit oranı** (serbest oleik asit yüzdesi), yağın ekşiliğini değil **meyvenin ne kadar sağlıklı ve hızla işlendiğini** gösteren kimyasal bir kalite ölçütüdür:
 
-- **Natürel Sızma (Extra Virgin):** Serbest asitlik **%0.80 ve altı**. Hiçbir kimyasal işlem görmemiş, kusursuz en üst sınıftır. (OLEA 2026 Erken Hasat: **%0.24**).
+- **Natürel Sızma (Extra Virgin):** Serbest asitlik **%0.80 ve altı**. Hiçbir kimyasal işlem görmemiş, kusursuz en üst sınıftır. (ATA 2026 Erken Hasat: **%0.24**).
 - **Natürel Birinci:** Serbest asitlik **%0.80 – %2.0** arasıdır.
 - **Rafine & Riviera:** Asidi %2'nin üzerine çıkmış kusurlu yağlar kimyasal/yüksek ısılı rafinasyondan geçirilip kokusuzlaştırılır; içine bir miktar natürel yağ eklenirse **Riviera** adını alır. Orijinal soğuk sıkım natürel sızmanın besin ve aroma profilini taşımaz.`,
     followUps: [
@@ -206,7 +206,7 @@ Gerçek natürel sızma zeytinyağını anlamanın güvenilir 4 yolu:
     ],
     answer: `Sofralık zeytin dalından koptuğunda **oleuropein** maddesi nedeniyle acıdır. Bu acılık iki farklı yöntemle giderilir:
 
-- **Doğal Kostiksiz Yöntem (OLEA Standardı):** Yeşil zeytinler taşla kırılıp düzenli değiştirilen temiz kaynak suyu ve kaya tuzuyla doğal olarak tatlandırılır. Siyah Gemlik zeytinleri ise sadece deniz tuzu ile 6–8 ay boyunca kendi öz suyunda fermente edilir. Çekirdek çevresinin hafif kahverengi/mor olması boyasız doğal olgunlaşmanın kanıtıdır.
+- **Doğal Kostiksiz Yöntem (ATA Standardı):** Yeşil zeytinler taşla kırılıp düzenli değiştirilen temiz kaynak suyu ve kaya tuzuyla doğal olarak tatlandırılır. Siyah Gemlik zeytinleri ise sadece deniz tuzu ile 6–8 ay boyunca kendi öz suyunda fermente edilir. Çekirdek çevresinin hafif kahverengi/mor olması boyasız doğal olgunlaşmanın kanıtıdır.
 - **Endüstriyel Kostikli Yöntem:** Sodyum hidroksit (kostik) kullanılarak zeytin birkaç günde tatlandırılır ve demir glukonat ile karartılır; bu işlem zeytinin doğal polifenollerini ve besin dokusunu büyük ölçüde azaltır.`,
     followUps: [
       "Orijinal zeytinyağı adım adım nasıl üretilir?",
@@ -231,7 +231,7 @@ export function generateOliveOilReply(question: string): ChatbotReply {
   if (/^(merhaba|selam|hey|günaydın|iyi günler|kolay gelsin)\b/.test(q) && q.length < 35) {
     return {
       topic: "Karşılama",
-      content: `Merhaba! Ben **OLEA Zeytinyağı & Hasat Uzmanı** asistanınızım. Orijinal natürel sızma zeytinyağının bahçeden şişeye nasıl elde edildiğini, soğuk sıkımın neden 27°C altında yapıldığını, asit/polifenol değerlerini ve gerçek zeytinyağını ayırt etme yollarını sorabilirsiniz.`,
+      content: `Merhaba! Ben **ATA Zeytinyağı & Hasat Uzmanı** asistanınızım. Orijinal natürel sızma zeytinyağının bahçeden şişeye nasıl elde edildiğini, soğuk sıkımın neden 27°C altında yapıldığını, asit/polifenol değerlerini ve gerçek zeytinyağını ayırt etme yollarını sorabilirsiniz.`,
       suggestedFollowUps: [
         "Orijinal zeytinyağı adım adım nasıl üretilir?",
         "Soğuk sıkım neden 27°C altında olmalı?",
