@@ -55,9 +55,9 @@ export async function POST(request: NextRequest) {
     const passwordHash = hashPassword(password);
     const inserted = await pool.query(
       `
-      INSERT INTO users (full_name, email, phone, password_hash)
-      VALUES ($1, $2, $3, $4)
-      RETURNING id, full_name, email, phone, created_at
+      INSERT INTO users (full_name, email, phone, role, password_hash)
+      VALUES ($1, $2, $3, 'user', $4)
+      RETURNING id, full_name, email, phone, role, created_at
       `,
       [fullName, email, phone, passwordHash]
     );
@@ -68,6 +68,7 @@ export async function POST(request: NextRequest) {
       fullName: row.full_name,
       email: row.email,
       phone: row.phone ?? "",
+      role: row.role === "admin" ? ("admin" as const) : ("user" as const),
       createdAt: new Date(row.created_at).toISOString(),
     };
 

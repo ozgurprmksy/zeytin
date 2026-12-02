@@ -13,12 +13,12 @@ import {
   CheckCircle2,
   ShieldCheck,
 } from "lucide-react";
-import { AuthTab, useAuth } from "@/context/AuthContext";
+import { AuthTab, ClientUser, useAuth } from "@/context/AuthContext";
 
 interface AuthFormsProps {
   activeTab: AuthTab;
   onTabChange: (tab: AuthTab) => void;
-  onSuccess?: () => void;
+  onSuccess?: (user: ClientUser, mode: AuthTab) => void;
 }
 
 export function AuthForms({
@@ -74,10 +74,10 @@ export function AuthForms({
       }
 
       await refreshUser();
-      setSuccessMsg(`Hoş geldiniz, ${data.user.fullName}!`);
+      setSuccessMsg(`Hoş geldiniz, ${data.user.fullName}! Yönlendiriliyorsunuz...`);
       setTimeout(() => {
-        onSuccess?.();
-      }, 450);
+        onSuccess?.(data.user, "login");
+      }, 300);
     } catch {
       setError("Sunucuya ulaşılamadı. Lütfen tekrar deneyin.");
     } finally {
@@ -121,10 +121,10 @@ export function AuthForms({
       }
 
       await refreshUser();
-      setSuccessMsg("Hesabınız başarıyla oluşturuldu!");
+      setSuccessMsg("Hesabınız oluşturuldu! Kişisel sayfanıza yönlendiriliyorsunuz...");
       setTimeout(() => {
-        onSuccess?.();
-      }, 500);
+        onSuccess?.(data.user, "register");
+      }, 300);
     } catch {
       setError("Sunucuya ulaşılamadı. Lütfen tekrar deneyin.");
     } finally {

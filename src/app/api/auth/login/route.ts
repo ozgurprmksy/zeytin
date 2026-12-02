@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
 
     const { rows } = await pool.query(
       `
-      SELECT id, full_name, email, phone, password_hash, created_at
+      SELECT id, full_name, email, phone, role, password_hash, created_at
       FROM users
       WHERE LOWER(email) = $1
       LIMIT 1
@@ -53,6 +53,7 @@ export async function POST(request: NextRequest) {
       fullName: row.full_name,
       email: row.email,
       phone: row.phone ?? "",
+      role: row.role === "admin" ? ("admin" as const) : ("user" as const),
       createdAt: new Date(row.created_at).toISOString(),
     };
 

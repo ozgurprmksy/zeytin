@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { X, Leaf } from "lucide-react";
-import { useAuth } from "@/context/AuthContext";
+import { AuthTab, ClientUser, useAuth } from "@/context/AuthContext";
 import { AuthForms } from "./AuthForms";
 
 export function AuthModal() {
+  const router = useRouter();
   const { isAuthModalOpen, closeAuthModal, authModalTab, setAuthModalTab } =
     useAuth();
 
@@ -18,6 +20,19 @@ export function AuthModal() {
   }, [isAuthModalOpen, closeAuthModal]);
 
   if (!isAuthModalOpen) return null;
+
+  const handleSuccess = (loggedUser: ClientUser, mode: AuthTab) => {
+    closeAuthModal();
+    if (mode === "register") {
+      router.push(`/panel/${loggedUser.id}`);
+      return;
+    }
+    if (loggedUser.role === "admin") {
+      router.push("/yonetim");
+    } else {
+      router.push(`/panel/${loggedUser.id}`);
+    }
+  };
 
   return (
     <div
@@ -32,7 +47,6 @@ export function AuthModal() {
       />
 
       <div className="relative z-10 w-full max-w-md bg-white rounded-3xl border border-stone-border shadow-2xl overflow-hidden">
-        {/* Header */}
         <div className="px-6 pt-6 pb-4 bg-ivory border-b border-stone-border/70 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-olive text-gold-light flex items-center justify-center shrink-0">
@@ -46,8 +60,8 @@ export function AuthModal() {
               </h2>
               <p className="text-xs text-muted mt-0.5">
                 {authModalTab === "login"
-                  ? "Siparişlerinizi takip edin ve hızlı alışveriş yapın."
-                  : "Erken hasat duyuruları ve tek tıkla sipariş geçmişi."}
+                  ? "Kişisel sayfanıza ve Hasat Danışmanı chatbotuna erişin."
+                  : "Kayıt olduğunuz anda kişisel sayfanıza yönlendirilirsiniz."}
               </p>
             </div>
           </div>
@@ -66,7 +80,7 @@ export function AuthModal() {
           <AuthForms
             activeTab={authModalTab}
             onTabChange={setAuthModalTab}
-            onSuccess={closeAuthModal}
+            onSuccess={handleSuccess}
           />
         </div>
       </div>

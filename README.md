@@ -35,9 +35,11 @@ Bu platformu kullanan bir ziyaretçi veya öğrenci/tüketici:
 - **Yan Sepet (Drawer Cart):** Sayfadan ayrılmadan miktar güncelleme, ücretsiz kargo barı (`1.250 TL`) ve indirim kodu (`EGE10` ile %10 indirim).
 
 ### 3. Kullanıcı Yönetimi, Yetkilendirme ve Güvenlik
-- **Kayıt Olma & Giriş Yapma (`/giris` & Modal):** `POST /api/auth/register` ve `POST /api/auth/login` üzerinden PostgreSQL `users` tablosuna kayıt ve doğrulama. Şifreler Node.js `crypto.scryptSync` + rastgele salt ile hash'lenir ve `timingSafeEqual` ile doğrulanır.
-- **Oturum Yönetimi:** 30 gün geçerli PostgreSQL `sessions` tablosu ve `HttpOnly`, `SameSite=Lax`, üretimde `Secure` çerez (`olea_session`); `/hesabim` üzerinden güvenli çıkış (`POST /api/auth/logout`).
-- **Yetkilendirme (`src/middleware.ts` + API `401`):** Temel uygulama işlevleri (`/odeme`, `/hesabim`, `/kargo-takip`, `/tadik-danismani` ve `/api/orders`, `/api/track`, `/api/advisor`, `/api/quota`) yalnızca giriş yapmış kullanıcılara açıktır. Giriş yapmayanlar otomatik olarak `/giris?next=...` sayfasına yönlendirilir ve API çağrıları `401 Unauthorized` döner.
+- **Kayıt Olma & Giriş Yapma (`/giris` & Modal):** `POST /api/auth/register` ve `POST /api/auth/login` üzerinden PostgreSQL `users` tablosuna kayıt ve doğrulama. Yeni kullanıcı kayıt olduğu anda otomatik olarak kendi kişisel yönetim sayfasına (`/panel/[id]`) yönlendirilir. Şifreler Node.js `crypto.scryptSync` + rastgele salt ile hash'lenir ve `timingSafeEqual` ile doğrulanır.
+- **Kişisel Kullanıcı Yönetim Sayfası (`/panel/[id]`):** Her kullanıcı yalnızca kendi ID'sine ait sayfaya erişebilir (`403 Forbidden` koruması). Profil düzenleme, günlük kota takibi, kişisel siparişler ve **Hasat & Kalite Danışmanı Chatbotu** bu sayfada yer alır.
+- **Yönetici Paneli (`/yonetim`):** Yalnızca `role = 'admin'` yetkisine sahip yöneticiye açıktır. Tüm kullanıcılar, günlük kota sıfırlama, rol yönetimi, chatbot istatistikleri ve sipariş kargo aşamaları (`Sipariş Alındı → Hazırlanıyor → Kargoya Verildi → Teslim Edildi`) canlı olarak yönetilir.
+- **Orijinal Zeytinyağı Bilgilendirme Chatbotu (`POST /api/chat`):** Hem her kullanıcının kendi sayfasındaki **Hasat & Kalite Danışmanı** bölümünde hem `/tadik-danismani` sayfasında yer alır; sohbet geçmişi PostgreSQL `chat_messages` tablosunda kullanıcıya özel saklanır.
+- **Yetkilendirme (`src/middleware.ts` + API `401`/`403`):** Temel uygulama işlevleri (`/panel/[id]`, `/yonetim`, `/odeme`, `/hesabim`, `/kargo-takip`, `/tadik-danismani` ve `/api/*`) yalnızca yetkili oturumlara açıktır.
 - **Anahtar Güvenliği:** Kodda ve Git geçmişinde hiçbir veritabanı şifresi veya API anahtarı bulunmaz; tüm bağlantılar `.env.local` ve Vercel Secret Environment Variables üzerinden sunucu katmanında çalışır.
 
 ### 4. Kullanıcı Başı Günlük Kullanım Kotası ve Limit Takibi
@@ -57,6 +59,7 @@ Uygulama Vercel üzerinden bağlı PostgreSQL veritabanında (`DATABASE_URL_POOL
 | `sessions` | Güvenli oturum anahtarları (`token`, `user_id`, `expires_at`, `created_at`) |
 | `orders` | Kullanıcı siparişleri, kalemler (`JSONB`) ve 4 aşamalı kargo hareketleri (`JSONB`) |
 | `usage_logs` | Kullanıcı başına zaman damgalı günlük kota kayıtları (`user_id`, `action_type`, `action_label`, `created_at`) |
+| `chat_messages` | Her kullanıcının kişisel Hasat & Kalite Danışmanı chatbot sohbet geçmişi (`user_id`, `sender`, `content`, `topic`) |
 
 ---
 

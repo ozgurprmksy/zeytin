@@ -16,6 +16,7 @@ import {
   Clock,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { OliveOilChatbot } from "@/components/OliveOilChatbot";
 import { formatTRY } from "@/data/products";
 
 type UsagePurpose = "raw-breakfast" | "cooking" | "polyphenol" | "olive-pairing";
@@ -425,6 +426,19 @@ export default function OliveAdvisorPage() {
           )}
         </div>
       </div>
+
+      {/* INTERACTIVE ORIGINAL OLIVE OIL CHATBOT UNDER HASAT & KALITE DANISMANI */}
+      <section className="space-y-3 pt-6 border-t border-stone-border/70">
+        <div>
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+            Hasat & Kalite Danışmanı • Canlı Asistan
+          </span>
+          <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-anthracite mt-0.5">
+            Orijinal Zeytinyağı Nasıl Elde Edilir? Chatbot&apos;a Sorun
+          </h2>
+        </div>
+        <OliveOilChatbot targetUserId={user.id} />
+      </section>
     </div>
   );
 }

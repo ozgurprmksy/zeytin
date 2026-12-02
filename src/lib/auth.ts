@@ -5,11 +5,14 @@ import { ensureSchema, getPool } from "./db";
 export const SESSION_COOKIE_NAME = "olea_session";
 const SESSION_TTL_DAYS = 30;
 
+export type UserRole = "user" | "admin";
+
 export interface AuthUser {
   id: number;
   fullName: string;
   email: string;
   phone: string;
+  role: UserRole;
   createdAt: string;
 }
 
@@ -64,7 +67,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     const pool = getPool();
     const { rows } = await pool.query(
       `
-      SELECT u.id, u.full_name, u.email, u.phone, u.created_at
+      SELECT u.id, u.full_name, u.email, u.phone, u.role, u.created_at
       FROM sessions s
       INNER JOIN users u ON u.id = s.user_id
       WHERE s.token = $1 AND s.expires_at > NOW()
@@ -80,6 +83,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       fullName: row.full_name,
       email: row.email,
       phone: row.phone ?? "",
+      role: row.role === "admin" ? "admin" : "user",
       createdAt: new Date(row.created_at).toISOString(),
     };
   } catch {

@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 const PROTECTED_PATHS = [
   "/odeme",
   "/hesabim",
+  "/panel",
+  "/yonetim",
   "/kargo-takip",
   "/tadik-danismani",
 ];
@@ -33,6 +35,8 @@ export const config = {
   matcher: [
     "/odeme/:path*",
     "/hesabim/:path*",
+    "/panel/:path*",
+    "/yonetim/:path*",
     "/kargo-takip/:path*",
     "/tadik-danismani/:path*",
   ],

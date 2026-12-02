@@ -15,6 +15,7 @@ export interface ClientUser {
   fullName: string;
   email: string;
   phone: string;
+  role: "user" | "admin";
   createdAt: string;
 }
 

@@ -13,6 +13,7 @@ import {
   Sparkles,
   User,
   LogIn,
+  Shield,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
@@ -111,20 +112,31 @@ export function Navbar() {
           {/* Right Actions */}
           <div className="flex items-center gap-2 sm:gap-2.5">
             {user ? (
-              <Link
-                href="/hesabim"
-                className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-full border border-olive/30 bg-sage-soft/75 text-olive text-xs sm:text-sm font-semibold hover:bg-sage-soft transition-colors"
-              >
-                <span className="w-5 h-5 rounded-full bg-olive text-ivory text-[11px] font-bold flex items-center justify-center">
-                  {firstName.charAt(0).toUpperCase()}
-                </span>
-                <span className="hidden sm:inline">{firstName}</span>
-                {quota && (
-                  <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-full bg-white text-olive text-[10px] font-bold">
-                    {quota.remaining}/{quota.limit}
-                  </span>
+              <div className="flex items-center gap-1.5">
+                {user.role === "admin" && (
+                  <Link
+                    href="/yonetim"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-gold-light border border-gold/40 text-olive text-xs font-bold hover:bg-gold hover:text-white transition-colors"
+                  >
+                    <Shield className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Yönetim</span>
+                  </Link>
                 )}
-              </Link>
+                <Link
+                  href={`/panel/${user.id}`}
+                  className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-full border border-olive/30 bg-sage-soft/75 text-olive text-xs sm:text-sm font-semibold hover:bg-sage-soft transition-colors"
+                >
+                  <span className="w-5 h-5 rounded-full bg-olive text-ivory text-[11px] font-bold flex items-center justify-center">
+                    {firstName.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="hidden sm:inline">{firstName}</span>
+                  {quota && (
+                    <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-full bg-white text-olive text-[10px] font-bold">
+                      {quota.remaining}/{quota.limit}
+                    </span>
+                  )}
+                </Link>
+              </div>
             ) : (
               <div className="flex items-center gap-1.5">
                 <button
@@ -179,13 +191,24 @@ export function Navbar() {
 
           <div className="pt-2 mt-2 border-t border-stone-border flex items-center gap-2">
             {user ? (
-              <Link
-                href="/hesabim"
-                onClick={() => setMobileOpen(false)}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-sage-soft text-olive text-sm font-semibold text-center"
-              >
-                Hesabım ({user.fullName})
-              </Link>
+              <div className="flex-1 flex items-center gap-2">
+                <Link
+                  href={`/panel/${user.id}`}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-sage-soft text-olive text-sm font-semibold text-center"
+                >
+                  Sayfam ({firstName})
+                </Link>
+                {user.role === "admin" && (
+                  <Link
+                    href="/yonetim"
+                    onClick={() => setMobileOpen(false)}
+                    className="py-2.5 px-4 rounded-xl bg-gold text-white text-sm font-semibold text-center"
+                  >
+                    Yönetim
+                  </Link>
+                )}
+              </div>
             ) : (
               <>
                 <button

@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { Pool } from "pg";
 import { DEMO_ORDERS } from "@/data/orders";
 import { OrderRecord, ShipmentStage } from "@/types/store";
@@ -44,9 +45,15 @@ async function runSchemaInit(): Promise<void> {
       full_name TEXT NOT NULL,
       email TEXT UNIQUE NOT NULL,
       phone TEXT DEFAULT '',
+      role TEXT NOT NULL DEFAULT 'user',
       password_hash TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `);
+
+  await pool.query(`
+    ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user';
   `);
 
   await pool.query(`
@@ -107,6 +114,46 @@ async function runSchemaInit(): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_usage_logs_user_created
     ON usage_logs(user_id, created_at DESC);
   `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      sender TEXT NOT NULL CHECK (sender IN ('user', 'assistant')),
+      content TEXT NOT NULL,
+      topic TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_chat_messages_user_created
+    ON chat_messages(user_id, created_at ASC);
+  `);
+
+  // Seed default admin account idempotently
+  const adminEmail = (
+    process.env.ADMIN_EMAIL || "admin@oleakuzeyege.com"
+  ).toLowerCase();
+  const existingAdmin = await pool.query(
+    `SELECT id FROM users WHERE LOWER(email) = $1 LIMIT 1`,
+    [adminEmail]
+  );
+  if (existingAdmin.rows.length === 0) {
+    const adminPassword = process.env.ADMIN_PASSWORD || "OleaAdmin2026!";
+    const salt = crypto.randomBytes(16).toString("hex");
+    const derivedKey = crypto
+      .scryptSync(adminPassword, salt, 64)
+      .toString("hex");
+    await pool.query(
+      `
+      INSERT INTO users (full_name, email, phone, role, password_hash)
+      VALUES ($1, $2, $3, 'admin', $4)
+      ON CONFLICT (email) DO NOTHING
+      `,
+      ["OLEA Sistem Yöneticisi", adminEmail, "0850 302 19 84", `${salt}:${derivedKey}`]
+    );
+  }
 
   // Seed demo orders idempotently so cargo tracking works immediately in Postgres
   for (const ord of DEMO_ORDERS) {

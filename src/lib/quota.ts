@@ -78,7 +78,7 @@ export async function getUserQuota(userId: number): Promise<UserQuotaStatus> {
 
 export async function consumeUserQuota(
   userId: number,
-  actionType: "advisor" | "order" | "track",
+  actionType: "advisor" | "order" | "track" | "chat",
   actionLabel: string,
   metadata: Record<string, unknown> = {}
 ): Promise<{

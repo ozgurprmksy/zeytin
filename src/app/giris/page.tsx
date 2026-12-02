@@ -7,9 +7,9 @@ import { Leaf, ShieldCheck, Truck, Sparkles, Lock } from "lucide-react";
 import { AuthTab, useAuth } from "@/context/AuthContext";
 import { AuthForms } from "@/components/AuthForms";
 
-function sanitizeNextPath(raw: string | null): string {
+function sanitizeNextPath(raw: string | null): string | null {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
-    return "/hesabim";
+    return null;
   }
   return raw;
 }
@@ -25,7 +25,9 @@ function LoginPageContent() {
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace(nextPath);
+      const dest =
+        nextPath || (user.role === "admin" ? "/yonetim" : `/panel/${user.id}`);
+      router.replace(dest);
     }
   }, [loading, user, router, nextPath]);
 
@@ -105,7 +107,18 @@ function LoginPageContent() {
           <AuthForms
             activeTab={tab}
             onTabChange={setTab}
-            onSuccess={() => router.push(nextPath)}
+            onSuccess={(loggedUser, mode) => {
+              if (mode === "register") {
+                router.push(`/panel/${loggedUser.id}`);
+                return;
+              }
+              const dest =
+                nextPath ||
+                (loggedUser.role === "admin"
+                  ? "/yonetim"
+                  : `/panel/${loggedUser.id}`);
+              router.push(dest);
+            }}
           />
         </div>
       </div>
