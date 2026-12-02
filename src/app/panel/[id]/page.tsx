@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -68,6 +68,7 @@ export default function PersonalUserPanelPage() {
   const { user, loading: authLoading, logout, refreshUser } = useAuth();
 
   const targetId = Number(params.id);
+  const isLoggingOutRef = useRef(false);
   const [panelData, setPanelData] = useState<UserPanelData | null>(null);
   const [pageLoading, setPageLoading] = useState(true);
   const [accessError, setAccessError] = useState<string | null>(null);
@@ -123,6 +124,7 @@ export default function PersonalUserPanelPage() {
   }, [targetId, router, user]);
 
   useEffect(() => {
+    if (isLoggingOutRef.current) return;
     if (!authLoading && !user) {
       router.replace(`/giris?next=/panel/${targetId}&reason=auth_required`);
       return;
@@ -159,8 +161,9 @@ export default function PersonalUserPanelPage() {
   };
 
   const handleLogout = async () => {
+    isLoggingOutRef.current = true;
     await logout();
-    router.push("/");
+    router.replace("/giris");
   };
 
   if (authLoading || pageLoading) {

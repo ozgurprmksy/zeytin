@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -38,6 +38,10 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatTRY } from "@/data/products";
+import {
+  getDistrictsByProvince,
+  TURKEY_PROVINCES,
+} from "@/data/turkeyLocations";
 import { OrderRecord, ShipmentStage } from "@/types/store";
 import type {
   AdminAddressItem,
@@ -139,6 +143,7 @@ function getGreeting(): string {
 export default function AdminDashboardPage() {
   const router = useRouter();
   const { user, loading: authLoading, logout, refreshUser } = useAuth();
+  const isLoggingOutRef = useRef(false);
 
   const [activeTab, setActiveTab] = useState<AdminTab>("reports");
   const [inventoryCriticalPreset, setInventoryCriticalPreset] = useState(false);
@@ -172,8 +177,9 @@ export default function AdminDashboardPage() {
   const [addrPhone, setAddrPhone] = useState("");
   const [addrTitle, setAddrTitle] = useState("Teslimat Adresi");
   const [addrCity, setAddrCity] = useState("İstanbul");
-  const [addrDistrict, setAddrDistrict] = useState("");
+  const [addrDistrict, setAddrDistrict] = useState("Kadıköy");
   const [addrFull, setAddrFull] = useState("");
+  const adminAvailableDistricts = getDistrictsByProvince(addrCity);
 
   const loadOverview = useCallback(
     async (silent = false) => {
@@ -220,6 +226,7 @@ export default function AdminDashboardPage() {
   );
 
   useEffect(() => {
+    if (isLoggingOutRef.current) return;
     if (!authLoading && !user) {
       router.replace("/giris?next=/yonetim&reason=auth_required");
       return;
@@ -503,8 +510,9 @@ export default function AdminDashboardPage() {
   };
 
   const handleLogout = async () => {
+    isLoggingOutRef.current = true;
     await logout();
-    router.push("/");
+    router.replace("/giris");
   };
 
   if (authLoading || loading) {
@@ -2024,21 +2032,34 @@ export default function AdminDashboardPage() {
                     placeholder="Adres Başlığı (Ev / İş)"
                     className="px-3.5 py-2.5 rounded-xl bg-white border border-stone-border text-xs focus:outline-none focus:border-olive"
                   />
-                  <input
-                    type="text"
+                  <select
                     required
                     value={addrCity}
-                    onChange={(e) => setAddrCity(e.target.value)}
-                    placeholder="İl *"
-                    className="px-3.5 py-2.5 rounded-xl bg-white border border-stone-border text-xs focus:outline-none focus:border-olive"
-                  />
-                  <input
-                    type="text"
+                    onChange={(e) => {
+                      const nextCity = e.target.value;
+                      setAddrCity(nextCity);
+                      setAddrDistrict(getDistrictsByProvince(nextCity)[0] ?? "");
+                    }}
+                    className="px-3.5 py-2.5 rounded-xl bg-white border border-stone-border text-xs focus:outline-none focus:border-olive cursor-pointer"
+                  >
+                    {TURKEY_PROVINCES.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    required
                     value={addrDistrict}
                     onChange={(e) => setAddrDistrict(e.target.value)}
-                    placeholder="İlçe"
-                    className="px-3.5 py-2.5 rounded-xl bg-white border border-stone-border text-xs focus:outline-none focus:border-olive"
-                  />
+                    className="px-3.5 py-2.5 rounded-xl bg-white border border-stone-border text-xs focus:outline-none focus:border-olive cursor-pointer"
+                  >
+                    {adminAvailableDistricts.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
                   <input
                     type="text"
                     required

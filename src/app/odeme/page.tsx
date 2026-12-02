@@ -20,6 +20,10 @@ import {
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { formatTRY, PRODUCTS } from "@/data/products";
+import {
+  getDistrictsByProvince,
+  TURKEY_PROVINCES,
+} from "@/data/turkeyLocations";
 import { OrderRecord } from "@/types/store";
 
 type PaymentMethod = "card" | "wallet" | "cod";
@@ -35,6 +39,46 @@ function formatExpiry(value: string) {
   const digits = value.replace(/\D/g, "").slice(0, 4);
   if (digits.length <= 2) return digits;
   return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+}
+
+function validateCardExpiry(expiry: string): { valid: boolean; error?: string } {
+  const match = expiry.trim().match(/^(\d{2})\/(\d{2})$/);
+  if (!match) {
+    return {
+      valid: false,
+      error: "Son kullanma tarihini AA/YY formatında girin (Örn: 08/29).",
+    };
+  }
+  const month = parseInt(match[1], 10);
+  const year = 2000 + parseInt(match[2], 10);
+
+  if (month < 1 || month > 12) {
+    return {
+      valid: false,
+      error: "Geçersiz ay girdiniz. Ay değeri 01 ile 12 arasında olmalıdır.",
+    };
+  }
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+
+  if (year < currentYear || (year === currentYear && month < currentMonth)) {
+    return {
+      valid: false,
+      error:
+        "Kartınızın son kullanma tarihi geçmiş. Lütfen geçerli bir son kullanma tarihi girin.",
+    };
+  }
+
+  if (year > currentYear + 15) {
+    return {
+      valid: false,
+      error: "Geçersiz son kullanma yılı girdiniz.",
+    };
+  }
+
+  return { valid: true };
 }
 
 function maskAddress(address: string, district: string, city: string) {
@@ -81,9 +125,17 @@ export default function CheckoutPage() {
     }
   }, [user]);
   const [city, setCity] = useState("İstanbul");
-  const [district, setDistrict] = useState("");
+  const [district, setDistrict] = useState("Kadıköy");
   const [address, setAddress] = useState("");
   const [giftNote, setGiftNote] = useState("");
+
+  const availableDistricts = getDistrictsByProvince(city);
+
+  const handleProvinceChange = (nextProvince: string) => {
+    setCity(nextProvince);
+    const nextDistricts = getDistrictsByProvince(nextProvince);
+    setDistrict(nextDistricts[0] ?? "");
+  };
 
   // Payment state
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
@@ -254,10 +306,17 @@ export default function CheckoutPage() {
 
     if (paymentMethod === "card") {
       const digits = cardNumber.replace(/\D/g, "");
-      if (digits.length < 16 || cardExpiry.length < 5 || cardCvv.length < 3) {
-        setFormError(
-          "Lütfen geçerli bir 16 haneli kart numarası, son kullanma tarihi ve CVV girin."
-        );
+      if (digits.length < 16) {
+        setFormError("Lütfen geçerli bir 16 haneli kart numarası girin.");
+        return;
+      }
+      const expiryCheck = validateCardExpiry(cardExpiry);
+      if (!expiryCheck.valid) {
+        setFormError(expiryCheck.error || "Kartın son kullanma tarihi geçersiz.");
+        return;
+      }
+      if (cardCvv.length < 3) {
+        setFormError("Lütfen 3 veya 4 haneli CVV güvenlik kodunu girin.");
         return;
       }
     }
@@ -523,42 +582,37 @@ export default function CheckoutPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-anthracite mb-1.5">
-                    İl *
+                    İl * (81 İl)
                   </label>
                   <select
+                    required
                     value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-stone-border text-sm focus:outline-none focus:border-olive focus:bg-white"
+                    onChange={(e) => handleProvinceChange(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-stone-border text-sm focus:outline-none focus:border-olive focus:bg-white cursor-pointer"
                   >
-                    {[
-                      "İstanbul",
-                      "Ankara",
-                      "İzmir",
-                      "Bursa",
-                      "Antalya",
-                      "Balıkesir",
-                      "Muğla",
-                      "Eskişehir",
-                      "Diğer",
-                    ].map((c) => (
-                      <option key={c} value={c}>
-                        {c}
+                    {TURKEY_PROVINCES.map((province) => (
+                      <option key={province} value={province}>
+                        {province}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-anthracite mb-1.5">
-                    İlçe *
+                    İlçe * ({availableDistricts.length} İlçe)
                   </label>
-                  <input
-                    type="text"
+                  <select
                     required
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
-                    placeholder="Örn: Kadıköy"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-stone-border text-sm focus:outline-none focus:border-olive focus:bg-white"
-                  />
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-stone-border text-sm focus:outline-none focus:border-olive focus:bg-white cursor-pointer"
+                  >
+                    {availableDistricts.map((dist) => (
+                      <option key={dist} value={dist}>
+                        {dist}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -683,13 +737,25 @@ export default function CheckoutPage() {
                       <input
                         type="text"
                         inputMode="numeric"
+                        maxLength={5}
                         value={cardExpiry}
                         onChange={(e) =>
                           setCardExpiry(formatExpiry(e.target.value))
                         }
                         placeholder="08/29"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-border text-sm focus:outline-none focus:border-olive"
+                        className={`w-full px-3.5 py-2.5 rounded-xl bg-white border text-sm focus:outline-none ${
+                          cardExpiry.length === 5 &&
+                          !validateCardExpiry(cardExpiry).valid
+                            ? "border-red-500 text-red-700 focus:border-red-600"
+                            : "border-stone-border focus:border-olive"
+                        }`}
                       />
+                      {cardExpiry.length === 5 &&
+                        !validateCardExpiry(cardExpiry).valid && (
+                          <p className="text-[11px] font-medium text-red-700 mt-1">
+                            {validateCardExpiry(cardExpiry).error}
+                          </p>
+                        )}
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-anthracite mb-1.5">

@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Leaf, ShieldCheck, Truck, Sparkles, Lock } from "lucide-react";
-import { AuthTab, useAuth } from "@/context/AuthContext";
+import { AuthTab, ClientUser, useAuth } from "@/context/AuthContext";
 import { AuthForms } from "@/components/AuthForms";
 
 function sanitizeNextPath(raw: string | null): string | null {
@@ -12,6 +12,41 @@ function sanitizeNextPath(raw: string | null): string | null {
     return null;
   }
   return raw;
+}
+
+function resolvePostAuthDestination(
+  loggedUser: ClientUser,
+  mode: AuthTab,
+  nextPath: string | null
+): string {
+  if (mode === "register") {
+    return `/panel/${loggedUser.id}`;
+  }
+
+  if (loggedUser.role === "admin") {
+    // Admin logging in after a member logout should NEVER be bounced into a member's /panel/[id]
+    if (
+      !nextPath ||
+      nextPath.startsWith("/panel/") ||
+      nextPath === "/panel" ||
+      nextPath.startsWith("/hesabim")
+    ) {
+      return "/yonetim";
+    }
+    return nextPath;
+  }
+
+  // Regular member: never redirect to /yonetim or another member's /panel/[otherId]
+  if (!nextPath || nextPath.startsWith("/yonetim")) {
+    return `/panel/${loggedUser.id}`;
+  }
+  if (nextPath.startsWith("/panel/")) {
+    const requestedId = Number(nextPath.split("/")[2]);
+    if (requestedId !== loggedUser.id) {
+      return `/panel/${loggedUser.id}`;
+    }
+  }
+  return nextPath;
 }
 
 function LoginPageContent() {
@@ -25,8 +60,7 @@ function LoginPageContent() {
 
   useEffect(() => {
     if (!loading && user) {
-      const dest =
-        nextPath || (user.role === "admin" ? "/yonetim" : `/panel/${user.id}`);
+      const dest = resolvePostAuthDestination(user, "login", nextPath);
       router.replace(dest);
     }
   }, [loading, user, router, nextPath]);
@@ -108,16 +142,12 @@ function LoginPageContent() {
             activeTab={tab}
             onTabChange={setTab}
             onSuccess={(loggedUser, mode) => {
-              if (mode === "register") {
-                router.push(`/panel/${loggedUser.id}`);
-                return;
-              }
-              const dest =
-                nextPath ||
-                (loggedUser.role === "admin"
-                  ? "/yonetim"
-                  : `/panel/${loggedUser.id}`);
-              router.push(dest);
+              const dest = resolvePostAuthDestination(
+                loggedUser,
+                mode,
+                nextPath
+              );
+              router.replace(dest);
             }}
           />
         </div>

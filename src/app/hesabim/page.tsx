@@ -14,6 +14,10 @@ export default function AccountRedirectPage() {
       router.replace("/giris?next=/hesabim&reason=auth_required");
       return;
     }
+    if (user.role === "admin") {
+      router.replace("/yonetim");
+      return;
+    }
     router.replace(`/panel/${user.id}`);
   }, [loading, user, router]);
 
