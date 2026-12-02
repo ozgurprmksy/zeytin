@@ -92,6 +92,22 @@ async function runSchemaInit(): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_orders_email ON orders(LOWER(email));
   `);
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS usage_logs (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      action_type TEXT NOT NULL,
+      action_label TEXT NOT NULL,
+      metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_usage_logs_user_created
+    ON usage_logs(user_id, created_at DESC);
+  `);
+
   // Seed demo orders idempotently so cargo tracking works immediately in Postgres
   for (const ord of DEMO_ORDERS) {
     await pool.query(

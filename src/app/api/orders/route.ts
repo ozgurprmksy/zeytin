@@ -1,10 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureSchema, getPool } from "@/lib/db";
+import { consumeUserQuota } from "@/lib/quota";
 import { OrderRecord } from "@/types/store";
 
 export async function POST(request: NextRequest) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "UNAUTHORIZED",
+          error: "Sipariş oluşturmak için lütfen önce giriş yapın.",
+        },
+        { status: 401 }
+      );
+    }
+
     const body = (await request.json()) as { order?: OrderRecord };
     const order = body.order;
 
@@ -15,9 +28,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const quotaCheck = await consumeUserQuota(
+      user.id,
+      "order",
+      `Sipariş Oluşturma (${order.orderNumber})`,
+      { orderNumber: order.orderNumber, totalAmount: order.totalAmount }
+    );
+
+    if (!quotaCheck.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "QUOTA_EXCEEDED",
+          error: quotaCheck.error,
+          quota: quotaCheck.quota,
+        },
+        { status: 429 }
+      );
+    }
+
     await ensureSchema();
     const pool = getPool();
-    const user = await getCurrentUser();
 
     await pool.query(
       `
@@ -44,7 +75,7 @@ export async function POST(request: NextRequest) {
       `,
       [
         order.orderNumber,
-        user ? user.id : null,
+        user.id,
         order.createdAt,
         order.estimatedDelivery,
         order.customerName,
@@ -62,7 +93,10 @@ export async function POST(request: NextRequest) {
       ]
     );
 
-    return NextResponse.json({ ok: true, order }, { status: 201 });
+    return NextResponse.json(
+      { ok: true, order, quota: quotaCheck.quota },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("Create order error:", err);
     return NextResponse.json(
