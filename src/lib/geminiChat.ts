@@ -108,8 +108,10 @@ export async function generateChatResponse(
 
   if (apiKey) {
     const preferredModels = [
-      process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
-      "gemini-2.0-flash",
+      process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-2.5-flash",
     ];
     const uniqueModels = Array.from(new Set(preferredModels));
 

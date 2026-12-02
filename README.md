@@ -74,7 +74,7 @@ Uygulama Vercel üzerinden bağlı PostgreSQL veritabanında (`DATABASE_URL_POOL
    DATABASE_URL="postgres://..."
    DATABASE_URL_POOLED="postgres://..."
    GEMINI_API_KEY="AIza..."
-   GEMINI_MODEL="gemini-2.5-flash"
+   GEMINI_MODEL="gemini-3.5-flash-lite"
    ```
    *(Güvenlik gereği `GEMINI_API_KEY` yalnızca sunucu tarafındaki `/api/chat` rotasından okunur; tarayıcıya asla sızdırılmaz. Anahtar tanımlı değilse chatbot otomatik olarak yerleşik zeytinyağı bilgi bankasına düşer.)*
 3. Geliştirme sunucusunu başlatın:
