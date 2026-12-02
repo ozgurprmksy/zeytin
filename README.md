@@ -69,11 +69,14 @@ Uygulama Vercel üzerinden bağlı PostgreSQL veritabanında (`DATABASE_URL_POOL
    ```bash
    npm install
    ```
-2. Proje kökünde `.env.local` dosyası oluşturup PostgreSQL bağlantı bilgilerinizi ekleyin:
+2. Proje kökünde `.env.local` dosyası oluşturup PostgreSQL ve Gemini API bağlantı bilgilerinizi ekleyin (örnek şablon için `.env.example` dosyasına bakın):
    ```env
    DATABASE_URL="postgres://..."
    DATABASE_URL_POOLED="postgres://..."
+   GEMINI_API_KEY="AIza..."
+   GEMINI_MODEL="gemini-2.5-flash"
    ```
+   *(Güvenlik gereği `GEMINI_API_KEY` yalnızca sunucu tarafındaki `/api/chat` rotasından okunur; tarayıcıya asla sızdırılmaz. Anahtar tanımlı değilse chatbot otomatik olarak yerleşik zeytinyağı bilgi bankasına düşer.)*
 3. Geliştirme sunucusunu başlatın:
    ```bash
    npm run dev

@@ -60,6 +60,7 @@ export function OliveOilChatbot({
   const [input, setInput] = useState("");
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [sending, setSending] = useState(false);
+  const [geminiEnabled, setGeminiEnabled] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [followUps, setFollowUps] = useState<string[]>(DEFAULT_PROMPTS);
 
@@ -76,6 +77,9 @@ export function OliveOilChatbot({
           const data = await res.json();
           if (Array.isArray(data.messages)) {
             setMessages(data.messages);
+          }
+          if (typeof data.geminiEnabled === "boolean") {
+            setGeminiEnabled(data.geminiEnabled);
           }
         }
       } catch {
@@ -133,6 +137,9 @@ export function OliveOilChatbot({
       }
 
       setMessages((prev) => [...prev, data.userMessage, data.assistantMessage]);
+      if (typeof data.geminiEnabled === "boolean") {
+        setGeminiEnabled(data.geminiEnabled);
+      }
       if (Array.isArray(data.suggestedFollowUps) && data.suggestedFollowUps.length > 0) {
         setFollowUps(data.suggestedFollowUps);
       }
@@ -177,7 +184,8 @@ export function OliveOilChatbot({
                 Hasat & Kalite Danışmanı Chatbotu
               </h3>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gold/25 text-gold-light text-[10px] font-semibold">
-                <Sparkles className="w-3 h-3" /> Canlı Rehber
+                <Sparkles className="w-3 h-3" />{" "}
+                {geminiEnabled ? "Gemini AI Aktif" : "Gemini Hazır (Yedek Mod)"}
               </span>
             </div>
             <p className="text-xs text-ivory/80 mt-1">

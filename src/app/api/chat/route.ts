@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureSchema, getPool } from "@/lib/db";
 import { consumeUserQuota, getUserQuota } from "@/lib/quota";
-import { generateOliveOilReply } from "@/lib/oliveChatbot";
+import {
+  generateChatResponse,
+  isGeminiConfigured,
+} from "@/lib/geminiChat";
 
 export interface ChatMessageDto {
   id: number;
@@ -35,7 +38,11 @@ export async function GET(request: NextRequest) {
 
   if (targetUserId !== user.id && user.role !== "admin") {
     return NextResponse.json(
-      { ok: false, code: "FORBIDDEN", error: "Bu sohbet geçmişine erişim yetkiniz yok." },
+      {
+        ok: false,
+        code: "FORBIDDEN",
+        error: "Bu sohbet geçmişine erişim yetkiniz yok.",
+      },
       { status: 403 }
     );
   }
@@ -64,6 +71,7 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     ok: true,
+    geminiEnabled: isGeminiConfigured(),
     quota,
     messages: rows.map<ChatMessageDto>((r) => ({
       id: Number(r.id),
@@ -82,7 +90,8 @@ export async function POST(request: NextRequest) {
       {
         ok: false,
         code: "UNAUTHORIZED",
-        error: "Zeytinyağı bilgilendirme asistanı yalnızca giriş yapmış üyelere açıktır.",
+        error:
+          "Zeytinyağı bilgilendirme asistanı yalnızca giriş yapmış üyelere açıktır.",
       },
       { status: 401 }
     );
@@ -110,11 +119,11 @@ export async function POST(request: NextRequest) {
         ? Number(body.targetUserId)
         : user.id;
 
-    // Enforce user daily quota (admins bypass quota limit or consume own)
+    // Enforce user daily quota
     const quotaCheck = await consumeUserQuota(
       user.id,
       "chat",
-      `Zeytinyağı Uzmanı Chatbot (${message.slice(0, 32)}${
+      `Hasat & Kalite Chatbot (${message.slice(0, 32)}${
         message.length > 32 ? "..." : ""
       })`,
       { preview: message.slice(0, 80) }
@@ -132,10 +141,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const reply = generateOliveOilReply(message);
-
     await ensureSchema();
     const pool = getPool();
+
+    // Load recent conversation history for multi-turn Gemini context
+    const historyRes = await pool.query<{
+      sender: "user" | "assistant";
+      content: string;
+    }>(
+      `
+      SELECT sender, content
+      FROM chat_messages
+      WHERE user_id = $1
+      ORDER BY created_at DESC, id DESC
+      LIMIT 8
+      `,
+      [targetUserId]
+    );
+    const history = historyRes.rows.reverse();
+
+    const reply = await generateChatResponse(message, history);
 
     const insertedUser = await pool.query<{
       id: number;
@@ -163,6 +188,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      provider: reply.provider,
+      model: reply.model,
+      geminiEnabled: isGeminiConfigured(),
       quota: quotaCheck.quota,
       suggestedFollowUps: reply.suggestedFollowUps,
       userMessage: {
