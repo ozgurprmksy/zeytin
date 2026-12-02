@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ivory: #FAF8F3;
+  --color-cream: #F2EDE2;
+  --color-stone-border: #E5DEC9;
+  --color-olive: #2E3D2D;
+  --color-olive-dark: #212D20;
+  --color-sage: #58694C;
+  --color-sage-soft: #E9EFE4;
+  --color-gold: #B88A3B;
+  --color-gold-light: #F7F0E1;
+  --color-anthracite: #1E201D;
+  --color-muted: #575B54;
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-cormorant), Georgia, Cambria, serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #FAF8F3;
+    color: #1E201D;
+  }
+
+  body {
+    background-color: #FAF8F3;
+    color: #1E201D;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F2EDE2;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C7BEA9;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9E947E;
+}
+
+/* Hide scrollbar utility for horizontal pill strips on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
