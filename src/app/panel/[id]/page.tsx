@@ -315,11 +315,14 @@ export default function PersonalUserPanelPage() {
   const isAdminInspectingOther = Boolean(
     user && user.role === "admin" && user.id !== profile.id
   );
-  const percentUsed = Math.min(
-    100,
-    Math.round((quota.used / Math.max(1, quota.limit)) * 100)
+  const isAdminUser = user?.role === "admin";
+  const isUnlimitedQuota = Boolean(
+    isAdminUser || profile.role === "admin" || quota.unlimited
   );
-  const isLimitReached = quota.remaining === 0;
+  const percentUsed = isUnlimitedQuota
+    ? 0
+    : Math.min(100, Math.round((quota.used / Math.max(1, quota.limit)) * 100));
+  const isLimitReached = !isUnlimitedQuota && quota.remaining === 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
@@ -402,7 +405,7 @@ export default function PersonalUserPanelPage() {
 
         <OliveOilChatbot
           targetUserId={profile.id}
-          readOnly={isAdminInspectingOther}
+          readOnly={false}
           onQuotaChanged={loadPanel}
         />
       </section>
@@ -440,35 +443,44 @@ export default function PersonalUserPanelPage() {
                     : "bg-sage-soft text-olive"
                 }`}
               >
-                Kalan Hak: {quota.remaining} / {quota.limit}
+                {isUnlimitedQuota
+                  ? "Yönetici • Sınırsız Erişim"
+                  : `Kalan Hak: ${quota.remaining} / ${quota.limit}`}
               </span>
             </div>
 
-            <div className="space-y-1.5 pt-1">
-              <div className="w-full h-3 rounded-full bg-cream overflow-hidden border border-stone-border/60">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    isLimitReached
-                      ? "bg-amber-600"
-                      : percentUsed >= 80
-                      ? "bg-gold"
-                      : "bg-olive"
-                  }`}
-                  style={{ width: `${percentUsed}%` }}
-                />
+            {isUnlimitedQuota ? (
+              <div className="p-3.5 rounded-2xl bg-sage-soft/75 border border-olive/20 text-xs text-olive font-medium">
+                Yönetici hesabınız tüm kısıtlamalardan muaftır. Hasat & Kalite
+                Danışmanı ve Etiket Analiz aracını sınırsız kullanabilirsiniz.
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                <span>
-                  Bugün kullanılan:{" "}
-                  <strong className="text-anthracite">{quota.used}</strong> /{" "}
-                  {quota.limit} hak
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-gold" />
-                  Yenilenme: {formatLocalTime(quota.resetsAt)}
-                </span>
+            ) : (
+              <div className="space-y-1.5 pt-1">
+                <div className="w-full h-3 rounded-full bg-cream overflow-hidden border border-stone-border/60">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      isLimitReached
+                        ? "bg-amber-600"
+                        : percentUsed >= 80
+                        ? "bg-gold"
+                        : "bg-olive"
+                    }`}
+                    style={{ width: `${percentUsed}%` }}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                  <span>
+                    Bugün kullanılan:{" "}
+                    <strong className="text-anthracite">{quota.used}</strong> /{" "}
+                    {quota.limit} hak
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-gold" />
+                    Yenilenme: {formatLocalTime(quota.resetsAt)}
+                  </span>
+                </div>
               </div>
-            </div>
+            )}
 
             {isLimitReached && (
               <div className="flex items-start gap-2 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
@@ -516,8 +528,9 @@ export default function PersonalUserPanelPage() {
         </div>
       </section>
 
-      {/* SECTION 2.5: OLIVE OIL LITERACY QUIZ BADGE & PERSONAL COUPON */}
-      <section className="bg-gradient-to-r from-olive via-[#283627] to-[#1f291e] text-ivory rounded-3xl p-6 border border-olive/30 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
+      {/* SECTION 2.5: OLIVE OIL LITERACY QUIZ BADGE & PERSONAL COUPON (Hidden for Admins) */}
+      {!isAdminUser && profile.role !== "admin" && (
+        <section className="bg-gradient-to-r from-olive via-[#283627] to-[#1f291e] text-ivory rounded-3xl p-6 border border-olive/30 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
         {quizBadge ? (
           <>
             <div className="flex items-start gap-4">
@@ -587,6 +600,7 @@ export default function PersonalUserPanelPage() {
           </>
         )}
       </section>
+      )}
 
       {/* SECTION 3: PERSONAL PROFILE MANAGEMENT & ORDERS */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
@@ -741,7 +755,7 @@ export default function PersonalUserPanelPage() {
                 verdiğinizde tüm geçmişiniz burada otomatik listelenecektir.
               </p>
               <Link
-                href="/#urunler"
+                href="/urunler"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark transition-colors"
               >
                 <span>Ürünleri İncele</span>
@@ -1019,7 +1033,7 @@ export default function PersonalUserPanelPage() {
                 Beğendiğiniz zeytin ve zeytinyağlarındaki kalp ikonuna tıklayarak favori listenizi oluşturabilirsiniz.
               </p>
               <Link
-                href="/#urunler"
+                href="/urunler"
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-olive text-ivory text-xs font-semibold hover:bg-olive-dark"
               >
                 <span>Koleksiyonu Keşfet</span>

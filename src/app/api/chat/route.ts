@@ -4,9 +4,9 @@ import { ensureSchema, getPool } from "@/lib/db";
 import { consumeUserQuota, getUserQuota } from "@/lib/quota";
 import {
   generateChatResponse,
-  isGeminiConfigured,
+  isEvrenConfigured,
   PurchasedProductContext,
-} from "@/lib/geminiChat";
+} from "@/lib/evrenChat";
 import { OrderRecord } from "@/types/store";
 
 const ALLOWED_IMAGE_MIMES = new Set([
@@ -130,7 +130,7 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     ok: true,
-    geminiEnabled: isGeminiConfigured(),
+    evrenEnabled: isEvrenConfigured(),
     quota,
     purchasedProductNames: uniquePurchasedNames,
     messages: rows.map<ChatMessageDto>((r) => ({
@@ -208,7 +208,7 @@ export async function POST(request: NextRequest) {
       user.id,
       "chat",
       hasImage
-        ? "Etiket Fotoğrafı Analizi (Gemini Vision)"
+        ? "Etiket Fotoğrafı Analizi (EVREN Vision)"
         : `Hasat & Kalite Chatbot (${message.slice(0, 32)}${
             message.length > 32 ? "..." : ""
           })`,
@@ -288,7 +288,7 @@ export async function POST(request: NextRequest) {
       ok: true,
       provider: reply.provider,
       model: reply.model,
-      geminiEnabled: isGeminiConfigured(),
+      evrenEnabled: isEvrenConfigured(),
       quota: quotaCheck.quota,
       suggestedFollowUps: reply.suggestedFollowUps,
       userMessage: {

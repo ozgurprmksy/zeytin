@@ -14,24 +14,43 @@ import {
   User,
   LogIn,
   Shield,
+  QrCode,
+  Award,
+  Sun,
+  Moon,
+  Infinity as InfinityIcon,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 
-const NAV_LINKS = [
-  { href: "/#urunler", label: "Ürünler" },
-  { href: "/parti", label: "Parti QR" },
-  { href: "/okuryazarlik-testi", label: "Bilgi Testi" },
-  { href: "/tadik-danismani", label: "Hasat Danışmanı" },
-  { href: "/kargo-takip", label: "Kargo Takip" },
+const ALL_NAV_LINKS = [
+  { href: "/urunler", label: "Ürünler", icon: ShoppingBag, hideForAdmin: false },
+  { href: "/parti", label: "Parti QR", icon: QrCode, hideForAdmin: false },
+  {
+    href: "/okuryazarlik-testi",
+    label: "Bilgi Testi",
+    icon: Award,
+    hideForAdmin: true,
+  },
+  {
+    href: "/tadik-danismani",
+    label: "Hasat Danışmanı",
+    icon: Sparkles,
+    hideForAdmin: false,
+  },
+  { href: "/kargo-takip", label: "Kargo Takip", icon: Truck, hideForAdmin: false },
 ];
 
 export function Navbar() {
   const { totalItems, openDrawer } = useCart();
   const { user, quota, openAuthModal } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
 
+  const isAdmin = user?.role === "admin";
+  const navLinks = ALL_NAV_LINKS.filter((item) => !(isAdmin && item.hideForAdmin));
   const firstName = user?.fullName.split(" ")[0] ?? "";
 
   return (
@@ -42,11 +61,11 @@ export function Navbar() {
           <div className="flex items-center gap-2 font-medium tracking-wide">
             <Sparkles className="w-3.5 h-3.5 text-gold shrink-0" />
             <span>
-              2026 Erken Hasat Soğuk Sıkım Stokta •{" "}
+              2026 Manisa Akhisar Erken Hasat •{" "}
               <strong className="text-gold-light font-semibold">EGE10</strong> koduyla %10 indirim
             </span>
           </div>
-          <div className="hidden sm:flex items-center gap-4 text-ivory/85">
+          <div className="hidden sm:flex items-center gap-4 text-ivory/90">
             <span className="inline-flex items-center gap-1.5">
               <Truck className="w-3.5 h-3.5 text-gold" />
               1.250 TL üzeri ücretsiz sigortalı kargo
@@ -60,100 +79,141 @@ export function Navbar() {
       </div>
 
       {/* Main Header */}
-      <div className="bg-ivory/95 backdrop-blur-md border-b border-stone-border/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <div className="bg-ivory/95 backdrop-blur-md border-b border-stone-border shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 sm:h-24 flex items-center justify-between gap-3">
           {/* Mobile menu toggle */}
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-stone-border text-anthracite hover:bg-cream transition-colors"
+            className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border-2 border-stone-border bg-white text-anthracite hover:border-olive transition-colors cursor-pointer"
             aria-label="Menüyü aç"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
-          {/* Brand Logo */}
+          {/* Enlarged Prominent ATA Brand Logo */}
           <Link
             href="/"
-            className="flex items-center gap-2.5 group focus:outline-none"
+            className="flex items-center gap-3 group focus:outline-none shrink-0"
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-olive text-gold-light flex items-center justify-center shadow-sm group-hover:bg-olive-dark transition-colors">
-              <Leaf className="w-5 h-5" />
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-olive text-gold-light flex items-center justify-center shadow-md ring-2 ring-gold/35 group-hover:bg-olive-dark transition-all">
+              <Leaf className="w-6 h-6 sm:w-7 sm:h-7" />
             </div>
             <div className="leading-none">
-              <span className="font-editorial text-2xl sm:text-[26px] font-semibold tracking-[0.14em] text-olive block">
+              <span className="font-editorial text-4xl sm:text-[44px] font-bold tracking-[0.16em] text-olive block leading-[0.95]">
                 ATA
               </span>
-              <span className="text-[10px] uppercase tracking-[0.22em] text-muted block mt-0.5">
-                Kuzey Ege • 1984
+              <span className="text-[11px] uppercase tracking-[0.22em] font-semibold text-gold block mt-1">
+                Manisa • Akhisar
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-7">
-            {NAV_LINKS.map((link) => {
-              const isActive = pathname === link.href;
+          {/* Prominent Pill Desktop Navigation */}
+          <nav
+            aria-label="Ana menü"
+            className="hidden lg:flex items-center gap-1.5 p-1.5 rounded-full bg-cream border border-stone-border shadow-xs"
+          >
+            {navLinks.map((link) => {
+              const Icon = link.icon;
+              const isActive =
+                pathname === link.href ||
+                (link.href !== "/" && pathname.startsWith(`${link.href}/`));
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`text-sm font-medium transition-colors relative py-1 ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap ${
                     isActive
-                      ? "text-olive after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-gold"
-                      : "text-anthracite/80 hover:text-olive"
+                      ? "bg-olive text-ivory shadow-sm"
+                      : "text-anthracite hover:bg-white hover:text-olive"
                   }`}
                 >
-                  {link.label}
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isActive ? "text-gold-light" : "text-gold"
+                    }`}
+                  />
+                  <span>{link.label}</span>
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right Actions */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Right Actions + Light/Dark Theme Switcher */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Light / Dark Theme Toggle Button */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+              title={theme === "dark" ? "Açık Tema" : "Koyu Tema"}
+              className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-full border border-stone-border bg-white text-anthracite hover:border-olive hover:text-olive transition-all shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+            >
+              {theme === "dark" ? (
+                <>
+                  <Sun className="w-4 h-4 text-gold shrink-0" />
+                  <span className="hidden 2xl:inline text-xs font-semibold">Açık</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-4 h-4 text-olive shrink-0" />
+                  <span className="hidden 2xl:inline text-xs font-semibold">Koyu</span>
+                </>
+              )}
+            </button>
+
             {user ? (
-              <div className="flex items-center gap-1.5">
-                {user.role === "admin" && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                {isAdmin && (
                   <Link
                     href="/yonetim"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-gold-light border border-gold/40 text-olive text-xs font-bold hover:bg-gold hover:text-white transition-colors"
+                    className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-full bg-gold text-white text-xs font-bold hover:bg-[#a3782f] transition-colors shadow-xs whitespace-nowrap shrink-0"
                   >
-                    <Shield className="w-3.5 h-3.5" />
+                    <Shield className="w-3.5 h-3.5 shrink-0" />
                     <span className="hidden sm:inline">Yönetim</span>
                   </Link>
                 )}
                 <Link
                   href={`/panel/${user.id}`}
-                  className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-full border border-olive/30 bg-sage-soft/75 text-olive text-xs sm:text-sm font-semibold hover:bg-sage-soft transition-colors"
+                  className="h-10 inline-flex items-center gap-2 px-3 sm:px-3.5 rounded-full border border-olive/35 bg-sage-soft text-olive text-xs sm:text-sm font-semibold hover:border-olive transition-colors whitespace-nowrap shrink-0"
                 >
-                  <span className="w-5 h-5 rounded-full bg-olive text-ivory text-[11px] font-bold flex items-center justify-center">
+                  <span className="w-5 h-5 rounded-full bg-olive text-ivory text-[11px] font-bold flex items-center justify-center shrink-0">
                     {firstName.charAt(0).toUpperCase()}
                   </span>
                   <span className="hidden sm:inline">{firstName}</span>
-                  {quota && (
-                    <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-full bg-white text-olive text-[10px] font-bold">
-                      {quota.remaining}/{quota.limit}
+                  {isAdmin ? (
+                    <span
+                      title="Yönetici Sınırsız Erişim"
+                      className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-full bg-white text-olive text-[10px] font-bold"
+                    >
+                      <InfinityIcon className="w-3.5 h-3.5" />
                     </span>
+                  ) : (
+                    quota && (
+                      <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-full bg-white text-olive text-[10px] font-bold">
+                        {quota.remaining}/{quota.limit}
+                      </span>
+                    )
                   )}
                 </Link>
               </div>
             ) : (
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => openAuthModal("login")}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full border border-stone-border bg-white/85 text-anthracite text-xs sm:text-sm font-medium hover:border-olive hover:text-olive transition-colors cursor-pointer"
+                  className="h-10 inline-flex items-center gap-1.5 px-3 sm:px-3.5 rounded-full border border-stone-border bg-white text-anthracite text-xs sm:text-sm font-semibold hover:border-olive hover:text-olive transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <LogIn className="w-3.5 h-3.5 text-gold" />
+                  <LogIn className="w-3.5 h-3.5 text-gold shrink-0" />
                   <span>Giriş</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => openAuthModal("register")}
-                  className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-olive/30 bg-cream/80 text-olive text-xs sm:text-sm font-semibold hover:bg-cream transition-colors cursor-pointer"
+                  className="hidden xl:inline-flex h-10 items-center gap-1.5 px-3.5 rounded-full border border-olive/35 bg-cream text-olive text-xs sm:text-sm font-semibold hover:bg-sage-soft transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <User className="w-3.5 h-3.5" />
+                  <User className="w-3.5 h-3.5 shrink-0" />
                   <span>Kayıt Ol</span>
                 </button>
               </div>
@@ -162,10 +222,10 @@ export function Navbar() {
             <button
               type="button"
               onClick={openDrawer}
-              className="relative inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-olive text-ivory text-sm font-medium hover:bg-olive-dark transition-all shadow-sm cursor-pointer"
+              className="h-10 relative inline-flex items-center gap-1.5 px-3.5 rounded-full bg-olive text-ivory text-xs sm:text-sm font-semibold hover:bg-olive-dark transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
               aria-label="Sepeti aç"
             >
-              <ShoppingBag className="w-4 h-4" />
+              <ShoppingBag className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Sepet</span>
               <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-gold text-white text-xs font-bold">
                 {totalItems}
@@ -177,18 +237,37 @@ export function Navbar() {
 
       {/* Mobile Dropdown Navigation */}
       {mobileOpen && (
-        <div className="md:hidden bg-ivory border-b border-stone-border shadow-lg px-4 py-4 space-y-1">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMobileOpen(false)}
-              className="flex items-center justify-between px-3 py-3 rounded-xl text-base font-medium text-anthracite hover:bg-cream transition-colors"
-            >
-              <span>{link.label}</span>
-              <span className="text-gold text-xs">→</span>
-            </Link>
-          ))}
+        <div className="lg:hidden bg-ivory border-b border-stone-border shadow-lg px-4 py-4 space-y-2">
+          {navLinks.map((link) => {
+            const Icon = link.icon;
+            const isActive =
+              pathname === link.href ||
+              (link.href !== "/" && pathname.startsWith(`${link.href}/`));
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center justify-between px-4 py-3 rounded-2xl text-base font-semibold border transition-colors ${
+                  isActive
+                    ? "bg-olive text-ivory border-olive"
+                    : "bg-white text-anthracite border-stone-border hover:border-olive"
+                }`}
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon
+                    className={`w-4 h-4 ${
+                      isActive ? "text-gold-light" : "text-gold"
+                    }`}
+                  />
+                  <span>{link.label}</span>
+                </span>
+                <span className={isActive ? "text-gold-light text-xs" : "text-gold text-xs"}>
+                  →
+                </span>
+              </Link>
+            );
+          })}
 
           <div className="pt-2 mt-2 border-t border-stone-border flex items-center gap-2">
             {user ? (
@@ -200,7 +279,7 @@ export function Navbar() {
                 >
                   Sayfam ({firstName})
                 </Link>
-                {user.role === "admin" && (
+                {isAdmin && (
                   <Link
                     href="/yonetim"
                     onClick={() => setMobileOpen(false)}

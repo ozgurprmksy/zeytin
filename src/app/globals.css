@@ -1,17 +1,47 @@
 @import "tailwindcss";
 
+:root {
+  --bg-ivory: #FAF8F3;
+  --bg-cream: #F2EDE2;
+  --border-stone: #E5DEC9;
+  --brand-olive: #2E3D2D;
+  --brand-olive-dark: #212D20;
+  --brand-sage: #58694C;
+  --brand-sage-soft: #E9EFE4;
+  --brand-gold: #B88A3B;
+  --brand-gold-light: #F7F0E1;
+  --text-anthracite: #1E201D;
+  --text-muted: #575B54;
+}
+
+/* Harmonized Mediterranean Evening Olive & Brushed Gold Dark Theme */
+html.dark {
+  --bg-ivory: #0F130F;
+  --bg-cream: #161C15;
+  --border-stone: #2B3629;
+  --brand-olive: #95BD8A;
+  --brand-olive-dark: #385234;
+  --brand-sage: #86AD7B;
+  --brand-sage-soft: #202C1E;
+  --brand-gold: #DBB25E;
+  --brand-gold-light: #2A2315;
+  --text-anthracite: #F2EFE6;
+  --text-muted: #A7B1A2;
+  color-scheme: dark;
+}
+
 @theme inline {
-  --color-ivory: #FAF8F3;
-  --color-cream: #F2EDE2;
-  --color-stone-border: #E5DEC9;
-  --color-olive: #2E3D2D;
-  --color-olive-dark: #212D20;
-  --color-sage: #58694C;
-  --color-sage-soft: #E9EFE4;
-  --color-gold: #B88A3B;
-  --color-gold-light: #F7F0E1;
-  --color-anthracite: #1E201D;
-  --color-muted: #575B54;
+  --color-ivory: var(--bg-ivory);
+  --color-cream: var(--bg-cream);
+  --color-stone-border: var(--border-stone);
+  --color-olive: var(--brand-olive);
+  --color-olive-dark: var(--brand-olive-dark);
+  --color-sage: var(--brand-sage);
+  --color-sage-soft: var(--brand-sage-soft);
+  --color-gold: var(--brand-gold);
+  --color-gold-light: var(--brand-gold-light);
+  --color-anthracite: var(--text-anthracite);
+  --color-muted: var(--text-muted);
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-cormorant), Georgia, Cambria, serif;
@@ -20,21 +50,159 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #FAF8F3;
-    color: #1E201D;
+    background-color: var(--bg-ivory);
+    color: var(--text-anthracite);
   }
 
   body {
-    background-color: #FAF8F3;
-    color: #1E201D;
+    background-color: var(--bg-ivory);
+    color: var(--text-anthracite);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   h1, h2, h3, .font-editorial {
     font-family: var(--font-serif);
   }
+}
+
+/* ========================================================================= */
+/* DARK THEME HARMONIZED SURFACES, BUTTONS, INPUTS & STATUS BADGES           */
+/* ========================================================================= */
+
+/* Elevated cards & panels */
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/92,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80 {
+  background-color: #1B221A !important;
+}
+
+/* Filled olive surfaces (buttons, header strip, footer, active pills) */
+html.dark .bg-olive,
+html.dark .bg-olive\/92 {
+  background-color: #2B4028 !important;
+  color: #F4F1E8 !important;
+}
+
+html.dark .hover\:bg-olive-dark:hover,
+html.dark .hover\:bg-olive:hover {
+  background-color: #375233 !important;
+  color: #FAF8F3 !important;
+}
+
+html.dark footer.bg-olive {
+  background-color: #131A12 !important;
+  border-top: 1px solid #2B3629;
+}
+
+/* Keep crisp light text on dark olive / gold filled surfaces */
+html.dark .text-ivory {
+  color: #F4F1E8;
+}
+
+html.dark .text-gold-light {
+  color: #EDD293;
+}
+
+html.dark .bg-gold {
+  background-color: #C4973F !important;
+  color: #121510 !important;
+}
+
+html.dark .bg-gold.text-white {
+  color: #121510 !important;
+}
+
+/* Form controls */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #131912;
+  border-color: #303E2E;
+  color: #F2EFE6;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #7D8779;
+}
+
+/* Harmonized translucent dark badges & alert surfaces */
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/50,
+html.dark .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.28) !important;
+}
+html.dark .text-emerald-700,
+html.dark .text-emerald-800 {
+  color: #86EFAC !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/90,
+html.dark .bg-amber-50\/60,
+html.dark .bg-amber-50\/50,
+html.dark .bg-amber-100,
+html.dark .bg-amber-200 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.3) !important;
+}
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900,
+html.dark .text-amber-950 {
+  color: #FDE68A !important;
+}
+
+html.dark .bg-red-50,
+html.dark .bg-red-50\/40,
+html.dark .bg-red-100 {
+  background-color: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(248, 113, 113, 0.3) !important;
+}
+html.dark .text-red-600,
+html.dark .text-red-700,
+html.dark .text-red-800 {
+  color: #FCA5A5 !important;
+}
+
+html.dark .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+  border-color: rgba(251, 113, 133, 0.3) !important;
+}
+html.dark .text-rose-600,
+html.dark .text-rose-700 {
+  color: #FDA4AF !important;
+}
+
+html.dark .bg-indigo-50,
+html.dark .bg-sky-50,
+html.dark .bg-teal-50 {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+  border-color: rgba(129, 140, 248, 0.28) !important;
+}
+html.dark .text-indigo-800,
+html.dark .text-sky-800,
+html.dark .text-teal-700,
+html.dark .text-teal-800 {
+  color: #A5B4FC !important;
+}
+
+html.dark .bg-stone-50,
+html.dark .bg-stone-200 {
+  background-color: #20271F !important;
+  color: #B4BDB0 !important;
+}
+
+/* Soft subtle map filter in dark mode so embedded OpenStreetMap harmonizes */
+html.dark iframe[src*="openstreetmap"] {
+  filter: invert(90%) hue-rotate(180deg) brightness(0.92) contrast(0.92);
 }
 
 /* Custom subtle scrollbars */
@@ -44,12 +212,16 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #F2EDE2;
+  background: var(--bg-cream);
 }
 
 ::-webkit-scrollbar-thumb {
   background: #C7BEA9;
   border-radius: 9999px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #364534;
 }
 
 ::-webkit-scrollbar-thumb:hover {

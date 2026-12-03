@@ -115,7 +115,7 @@ async function runSchemaInit(): Promise<void> {
       tracking_code TEXT NOT NULL,
       stage TEXT NOT NULL DEFAULT 'preparing',
       total_amount INTEGER NOT NULL,
-      origin_city TEXT NOT NULL DEFAULT 'Ayvalık / Balıkesir',
+      origin_city TEXT NOT NULL DEFAULT 'Akhisar / Manisa',
       distance_km INTEGER,
       prep_minutes INTEGER NOT NULL DEFAULT 180,
       bus_travel_minutes INTEGER,
@@ -130,7 +130,7 @@ async function runSchemaInit(): Promise<void> {
 
   await pool.query(`
     ALTER TABLE orders
-      ADD COLUMN IF NOT EXISTS origin_city TEXT NOT NULL DEFAULT 'Ayvalık / Balıkesir',
+      ADD COLUMN IF NOT EXISTS origin_city TEXT NOT NULL DEFAULT 'Akhisar / Manisa',
       ADD COLUMN IF NOT EXISTS distance_km INTEGER,
       ADD COLUMN IF NOT EXISTS prep_minutes INTEGER NOT NULL DEFAULT 180,
       ADD COLUMN IF NOT EXISTS bus_travel_minutes INTEGER,

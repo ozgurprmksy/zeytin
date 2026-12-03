@@ -112,9 +112,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const closeAuthModal = () => setIsAuthModalOpen(false);
 
   const logout = async () => {
+    const prevUserId = user?.id;
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
+      try {
+        localStorage.removeItem("ata_cart_v1");
+        localStorage.removeItem("ata_cart_v1_guest");
+        if (prevUserId) {
+          localStorage.removeItem(`ata_cart_v1_user_${prevUserId}`);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("ata:logout"));
+      }
       setUser(null);
       setUserOrders([]);
       setQuota(null);

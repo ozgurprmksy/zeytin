@@ -58,13 +58,14 @@ export function OliveOilChatbot({
   readOnly = false,
   onQuotaChanged,
 }: OliveOilChatbotProps) {
-  const { quota, refreshUser } = useAuth();
+  const { user, quota, refreshUser } = useAuth();
+  const isUnlimited = Boolean(user?.role === "admin" || quota?.unlimited);
 
   const [messages, setMessages] = useState<ChatMessageDto[]>([]);
   const [input, setInput] = useState("");
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [sending, setSending] = useState(false);
-  const [geminiEnabled, setGeminiEnabled] = useState<boolean | null>(null);
+  const [evrenEnabled, setEvrenEnabled] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [followUps, setFollowUps] = useState<string[]>(DEFAULT_PROMPTS);
   const [purchasedProducts, setPurchasedProducts] = useState<string[]>([]);
@@ -90,8 +91,8 @@ export function OliveOilChatbot({
           if (Array.isArray(data.messages)) {
             setMessages(data.messages);
           }
-          if (typeof data.geminiEnabled === "boolean") {
-            setGeminiEnabled(data.geminiEnabled);
+          if (typeof data.evrenEnabled === "boolean") {
+            setEvrenEnabled(data.evrenEnabled);
           }
           if (Array.isArray(data.purchasedProductNames)) {
             setPurchasedProducts(data.purchasedProductNames);
@@ -187,8 +188,8 @@ export function OliveOilChatbot({
       }
 
       setMessages((prev) => [...prev, data.userMessage, data.assistantMessage]);
-      if (typeof data.geminiEnabled === "boolean") {
-        setGeminiEnabled(data.geminiEnabled);
+      if (typeof data.evrenEnabled === "boolean") {
+        setEvrenEnabled(data.evrenEnabled);
       }
       if (Array.isArray(data.suggestedFollowUps) && data.suggestedFollowUps.length > 0) {
         setFollowUps(data.suggestedFollowUps);
@@ -219,6 +220,7 @@ export function OliveOilChatbot({
 
   const remaining = quota?.remaining ?? 0;
   const limit = quota?.limit ?? 5;
+  const isQuotaBlocked = !isUnlimited && remaining === 0;
 
   return (
     <div className="bg-white rounded-3xl border border-stone-border/80 shadow-xs overflow-hidden flex flex-col">
@@ -235,7 +237,7 @@ export function OliveOilChatbot({
               </h3>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gold/25 text-gold-light text-[10px] font-semibold">
                 <Sparkles className="w-3 h-3" />{" "}
-                {geminiEnabled ? "Gemini AI Aktif" : "Gemini Hazır (Yedek Mod)"}
+                {evrenEnabled ? "EVREN AI Aktif" : "EVREN AI Hazır (Yedek Mod)"}
               </span>
             </div>
             <p className="text-xs text-ivory/80 mt-1">
@@ -249,7 +251,7 @@ export function OliveOilChatbot({
           {quota && !readOnly && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ivory/12 border border-ivory/20 text-xs font-semibold text-gold-light">
               <Gauge className="w-3.5 h-3.5" />
-              Kalan Hak: {remaining}/{limit}
+              {isUnlimited ? "Yönetici • Sınırsız" : `Kalan Hak: ${remaining}/${limit}`}
             </span>
           )}
           {messages.length > 0 && !readOnly && (
@@ -281,7 +283,7 @@ export function OliveOilChatbot({
           </span>
           <button
             type="button"
-            disabled={sending || remaining === 0}
+            disabled={sending || isQuotaBlocked}
             onClick={() =>
               sendQuestion(
                 "Daha önce satın aldığım ATA ürünlerine özel kullanım önerileri ve 2 pratik Ege tarifi verir misin?"
@@ -369,7 +371,7 @@ export function OliveOilChatbot({
               <button
                 key={q}
                 type="button"
-                disabled={sending || remaining === 0}
+                disabled={sending || isQuotaBlocked}
                 onClick={() => sendQuestion(q)}
                 className="px-3 py-1.5 rounded-full bg-white border border-stone-border text-[11px] font-medium text-anthracite hover:border-olive hover:text-olive transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -409,7 +411,7 @@ export function OliveOilChatbot({
                     Etiket Fotoğrafı Hazır: {attachedImage.name}
                   </div>
                   <div className="text-[11px] text-muted">
-                    Gemini Vision asitlik, üretim ve saklama açısından değerlendirecek.
+                    EVREN Vision asitlik, üretim ve saklama açısından değerlendirecek.
                   </div>
                 </div>
               </div>
@@ -434,9 +436,9 @@ export function OliveOilChatbot({
             />
             <button
               type="button"
-              disabled={sending || remaining === 0}
+              disabled={sending || isQuotaBlocked}
               onClick={() => fileInputRef.current?.click()}
-              title="Zeytinyağı etiketi fotoğrafı yükle (Gemini Vision)"
+              title="Zeytinyağı etiketi fotoğrafı yükle (EVREN Vision)"
               aria-label="Etiket fotoğrafı yükle"
               className="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-2xl bg-cream border border-stone-border text-olive text-xs font-semibold hover:border-olive transition-colors cursor-pointer disabled:opacity-50 shrink-0"
             >
@@ -448,9 +450,9 @@ export function OliveOilChatbot({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              disabled={sending || remaining === 0}
+              disabled={sending || isQuotaBlocked}
               placeholder={
-                remaining === 0
+                isQuotaBlocked
                   ? "Günlük kotanız doldu (gece yarısı yenilenir)..."
                   : attachedImage
                   ? "Etiket hakkında ek sorunuz (opsiyonel)..."
@@ -460,7 +462,7 @@ export function OliveOilChatbot({
             />
             <button
               type="submit"
-              disabled={sending || (!input.trim() && !attachedImage) || remaining === 0}
+              disabled={sending || (!input.trim() && !attachedImage) || isQuotaBlocked}
               className="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-2xl bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
             >
               <Send className="w-4 h-4" />

@@ -1,6 +1,6 @@
-// Origin: ATA Kuzey Ege Dolum & Lojistik Tesisi — Ayvalık / Balıkesir
-export const ORIGIN_NAME = "Ayvalık / Balıkesir";
-export const ORIGIN_COORDS = { lat: 39.3193, lng: 26.6934 };
+// Origin: ATA Dolum & Lojistik Tesisi — Akhisar / Manisa
+export const ORIGIN_NAME = "Akhisar / Manisa";
+export const ORIGIN_COORDS = { lat: 38.9185, lng: 27.8401 };
 
 export const DEFAULT_PREP_MINUTES = 180; // 3 saat hazırlanma süresi
 const ROAD_TORTUOSITY_FACTOR = 1.26; // Türkiye karayolu mesafe katsayısı

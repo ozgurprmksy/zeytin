@@ -171,7 +171,7 @@ export function ProductDetailClient({
           Ana Sayfa
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
-        <Link href="/#urunler" className="hover:text-olive transition-colors">
+        <Link href="/urunler" className="hover:text-olive transition-colors">
           {product.categoryLabel}
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
@@ -624,7 +624,7 @@ export function ProductDetailClient({
               </h2>
             </div>
             <Link
-              href="/#urunler"
+              href="/urunler"
               className="text-xs sm:text-sm font-semibold text-olive hover:text-gold transition-colors underline underline-offset-4"
             >
               Tümünü Gör

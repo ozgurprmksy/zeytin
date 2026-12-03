@@ -129,7 +129,7 @@ export default async function ProductPage({ params }: PageProps) {
         "@type": "ListItem",
         position: 2,
         name: product.categoryLabel,
-        item: `${baseUrl}/#urunler`,
+        item: `${baseUrl}/urunler`,
       },
       {
         "@type": "ListItem",

@@ -153,13 +153,13 @@ export function CartDrawer() {
                 2026 Kuzey Ege erken hasat soğuk sıkım zeytinyağlarımızı ve doğal
                 zeytin çeşitlerimizi keşfedin.
               </p>
-              <button
-                type="button"
+              <Link
+                href="/urunler"
                 onClick={closeDrawer}
                 className="px-6 py-3 rounded-full bg-olive text-ivory text-sm font-medium hover:bg-olive-dark transition-colors cursor-pointer"
               >
                 Ürünleri İncele
-              </button>
+              </Link>
             </div>
           ) : (
             <>

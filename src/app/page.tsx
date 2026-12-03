@@ -8,10 +8,15 @@ import {
   Sparkles,
   Star,
   ThermometerSnowflake,
-  Truck,
   CheckCircle2,
+  Play,
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
 } from "lucide-react";
-import { ProductShowcase } from "@/components/ProductShowcase";
+import { OliveOilEducationHub } from "@/components/OliveOilEducationHub";
+import { HeroSecondaryCta } from "@/components/HeroSecondaryCta";
 import { QuickTrackBanner } from "@/components/QuickTrackBanner";
 import { SmartImage } from "@/components/SmartImage";
 import { getAllProductsFromDb } from "@/lib/catalogDb";
@@ -25,18 +30,21 @@ export default async function HomePage() {
   const orgJsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "ATA Kuzey Ege",
+    name: "ATA Kuzey Ege — Manisa Akhisar",
     url: baseUrl,
     logo: `${baseUrl}/images/early-harvest-bottle.jpg`,
     description:
-      "Ayvalık ve Kazdağları bahçelerinden 22°C soğuk sıkım natürel sızma zeytinyağı ve doğal fermente zeytin üreticisi.",
+      "Manisa Akhisar bahçelerinden 22°C soğuk sıkım natürel sızma zeytinyağı ve kostiksiz doğal fermente zeytin üreticisi.",
     address: {
       "@type": "PostalAddress",
-      addressLocality: "Ayvalık",
-      addressRegion: "Balıkesir",
+      streetAddress: "Akhisar Organize Tarım & Zeytincilik Bölgesi No:18",
+      addressLocality: "Akhisar",
+      addressRegion: "Manisa",
       addressCountry: "TR",
     },
+    telephone: "+90-850-302-19-84",
   };
+
   const featuredReviews = products
     .flatMap((p) =>
       p.reviews.slice(0, 1).map((r) => ({
@@ -46,61 +54,64 @@ export default async function HomePage() {
       }))
     )
     .slice(0, 3);
+
   return (
     <div>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
       />
-      {/* HERO SECTION */}
+
+      {/* HERO SECTION (INFORMATIONAL & AKHİSAR ORIGIN) */}
       <section className="relative overflow-hidden border-b border-stone-border/70">
-        {/* Background Editorial Photography */}
         <div className="absolute inset-0">
           <SmartImage
             src="/images/hero-olive-oil.jpg"
-            alt="Kuzey Ege erken hasat soğuk sıkım natürel sızma zeytinyağı"
+            alt="Manisa Akhisar 2026 erken hasat soğuk sıkım natürel sızma zeytinyağı"
             fill
             priority
             sizes="100vw"
             className="object-cover object-right sm:object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-ivory via-ivory/92 sm:via-ivory/82 to-ivory/25" />
+          <div className="absolute inset-0 bg-gradient-to-r from-ivory via-ivory/94 sm:via-ivory/84 to-ivory/25" />
           <div className="absolute inset-0 bg-gradient-to-t from-ivory/85 via-transparent to-transparent sm:hidden" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-28">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-stone-border text-olive text-xs font-semibold tracking-wide shadow-xs mb-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/92 border border-stone-border text-olive text-xs font-semibold tracking-wide shadow-xs mb-6">
               <Sparkles className="w-3.5 h-3.5 text-gold" />
-              <span>2026 Ekim İlk Hasat • Ayvalık & Kazdağları</span>
+              <span>2026 Ekim İlk Hasat • Manisa Akhisar</span>
             </div>
 
-            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[64px] font-semibold text-anthracite leading-[1.06] tracking-tight">
-              Doğanın En Saf Altını,{" "}
-              <span className="text-olive">Tek Bahçe</span> Soğuk Sıkım.
+            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[62px] font-semibold text-anthracite leading-[1.06] tracking-tight">
+              Gerçek Zeytinyağını Tanıyın:{" "}
+              <span className="text-olive">Akhisar&apos;dan</span> 22°C Soğuk Sıkım Rehberi.
             </h1>
 
             <p className="mt-5 text-base sm:text-lg text-anthracite/80 leading-relaxed max-w-xl">
-              Kazdağları eteklerinde elle toplanan zeytinleri 4 saat içinde 22°C&apos;de
-              sıkıyor, laboratuvar analiz sertifikası ve kırılmaz özel ambalajla
-              doğrudan sofranıza ulaştırıyoruz.
+              Manisa Akhisar&apos;ın bereketli zeytinliklerinde elle toplanan
+              zeytinlerin 4 saat içinde 22°C&apos;de nasıl sıkıldığını, asit ve
+              polifenol değerlerinin ne anlama geldiğini ve doğru zeytinyağını
+              nasıl seçeceğinizi video, görsel ve infografiklerle keşfedin.
             </p>
 
-            {/* Primary CTAs */}
-            <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+            {/* Primary Informational CTAs */}
+            <div className="mt-8 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
               <a
-                href="#urunler"
+                href="#video-rehber"
                 className="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-full bg-olive text-ivory text-sm sm:text-base font-semibold hover:bg-olive-dark transition-all shadow-md"
               >
-                <span>2026 Hasadını Keşfet</span>
-                <ArrowRight className="w-4 h-4" />
+                <Play className="w-4 h-4 fill-gold text-gold" />
+                <span>Üretim Belgeselini İzle</span>
               </a>
+              <HeroSecondaryCta />
               <Link
-                href="/kargo-takip"
-                className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-white/90 backdrop-blur-sm border border-stone-border text-anthracite text-sm sm:text-base font-semibold hover:border-olive hover:text-olive transition-all"
+                href="/urunler"
+                className="inline-flex items-center justify-center gap-1.5 px-5 py-4 rounded-full text-olive text-sm font-semibold hover:text-gold transition-colors underline underline-offset-4"
               >
-                <Truck className="w-4 h-4 text-gold" />
-                <span>Kargo Takip</span>
+                <span>Ürünleri İncele</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
 
@@ -124,10 +135,10 @@ export default async function HomePage() {
               </div>
               <div>
                 <div className="font-editorial text-2xl sm:text-3xl font-bold text-olive">
-                  4.9 / 5
+                  415 mg/kg
                 </div>
                 <div className="text-xs text-muted mt-0.5">
-                  540+ Doğrulanmış Yorum
+                  Doğal Polifenol Değeri
                 </div>
               </div>
             </div>
@@ -146,18 +157,18 @@ export default async function HomePage() {
             },
             {
               icon: Award,
-              title: "Laboratuvar Analizli",
-              desc: "Her şişede asit ve peroksit değerlerini doğrulayan hasat kartı.",
+              title: "QR Laboratuvar Analizli",
+              desc: "Her şişede asit, peroksit ve UV değerlerini doğrulayan parti raporu.",
             },
             {
               icon: Droplets,
-              title: "Kostiksiz Doğal Zeytin",
-              desc: "Sadece deniz tuzu, kaynak suyu ve sabırla 8 ay doğal fermantasyon.",
+              title: "Akhisar Kostiksiz Zeytin",
+              desc: "Manisa Akhisar Domat & Gemlik zeytinlerinde %100 doğal fermantasyon.",
             },
             {
               icon: ShieldCheck,
-              title: "Kırılmaz Sigortalı Kargo",
-              desc: "Özel hava kanallı koli ile 24–48 saatte güvenli ve hasarsız teslimat.",
+              title: "Akhisar'dan Direkt Çıkış",
+              desc: "Manisa Akhisar tesisimizden taze dolum ve sigortalı kırılmaz kargo.",
             },
           ].map((item) => (
             <div
@@ -180,115 +191,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* FILTERABLE PRODUCT SHOWCASE */}
-      <ProductShowcase products={products} />
-
-      {/* ARTISANAL HARVEST STORY & LAB REPORT */}
-      <section
-        id="hasat-hikayesi"
-        className="scroll-mt-24 py-14 sm:py-20 bg-cream/65 border-y border-stone-border/70"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Editorial Grove Image */}
-            <div className="lg:col-span-6 space-y-4">
-              <div className="relative rounded-3xl overflow-hidden border border-stone-border shadow-md aspect-[16/11]">
-                <SmartImage
-                  src="/images/harvest-grove.jpg"
-                  alt="Ayvalık ve Kazdağları eteklerinde elle zeytin hasadı"
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover"
-                />
-                <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-ivory/95 backdrop-blur-sm px-4 py-3 rounded-2xl border border-stone-border shadow-sm">
-                  <div className="text-[11px] uppercase tracking-[0.16em] text-gold font-semibold">
-                    Coğrafi İşaretli Menşei
-                  </div>
-                  <div className="text-sm font-semibold text-anthracite mt-0.5">
-                    39°19&apos;K 26°41&apos;D • Ayvalık & Kazdağları Etekleri
-                  </div>
-                </div>
-              </div>
-
-              {/* Lab Analysis Summary Card */}
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  { label: "Oleik Asit", value: "%0.24", note: "Sınır: ≤ %0.80" },
-                  { label: "Peroksit", value: "5.2 meq", note: "Sınır: ≤ 20" },
-                  { label: "Polifenol", value: "415 mg/kg", note: "Yüksek Antioksidan" },
-                ].map((metric) => (
-                  <div
-                    key={metric.label}
-                    className="bg-white rounded-2xl p-3.5 border border-stone-border/80 text-center"
-                  >
-                    <div className="text-[11px] text-muted">{metric.label}</div>
-                    <div className="font-editorial text-2xl font-bold text-olive mt-0.5">
-                      {metric.value}
-                    </div>
-                    <div className="text-[10px] text-gold font-medium mt-0.5">
-                      {metric.note}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Process Narrative */}
-            <div className="lg:col-span-6 space-y-6">
-              <div>
-                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-                  Bahçeden Sofraya Şeffaflık
-                </span>
-                <h2 className="font-editorial text-3xl sm:text-4xl lg:text-5xl font-semibold text-anthracite mt-2 leading-tight">
-                  Her Damlasında İzlenebilir Doğal Üretim
-                </h2>
-                <p className="text-sm sm:text-base text-muted mt-3 leading-relaxed">
-                  Endüstriyel harmanlama veya yüksek ısılı rafinasyon yapmıyoruz.
-                  Sadece kendi aile bahçelerimizden hasat edilen zeytinleri aynı gün
-                  işleyip iklimlendirilmiş krom tanklarda saklıyoruz.
-                </p>
-              </div>
-
-              <ol className="space-y-4">
-                {[
-                  {
-                    step: "01",
-                    title: "Sabah Serinliğinde Elle Hasat",
-                    desc: "Zeytinler zedelenmeden, yere düşen meyveler ayrıştırılarak delikli kasalarda toplanır.",
-                  },
-                  {
-                    step: "02",
-                    title: "4 Saat İçinde 22°C Soğuk Sıkım",
-                    desc: "Oksidasyonu önlemek için hasat günü iki fazlı kontinü sistemde düşük ısıda sıkılır.",
-                  },
-                  {
-                    step: "03",
-                    title: "Azot Korumalı Tanklardan Siparişe Özel Dolum",
-                    desc: "Zeytinyağımız oksijen ve ışıktan uzak tanklarda dinlenir, siparişinizle birlikte taze doldurulur.",
-                  },
-                ].map((item) => (
-                  <li
-                    key={item.step}
-                    className="flex gap-4 p-4 rounded-2xl bg-ivory border border-stone-border/80"
-                  >
-                    <span className="font-editorial text-2xl font-bold text-gold leading-none pt-0.5">
-                      {item.step}
-                    </span>
-                    <div>
-                      <h3 className="font-sans text-sm sm:text-base font-bold text-anthracite">
-                        {item.title}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-muted mt-1 leading-relaxed">
-                        {item.desc}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* INTERACTIVE VIDEO DOCUMENTARY + VISUAL INFOGRAPHICS HUB */}
+      <OliveOilEducationHub />
 
       {/* VERIFIED REVIEWS HIGHLIGHT */}
       <section id="yorumlar" className="scroll-mt-24 py-14 sm:py-20">
@@ -299,7 +203,7 @@ export default async function HomePage() {
                 Gerçek Sofralardan Deneyimler
               </span>
               <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-anthracite mt-1.5">
-                Doğrulanmış Müşteri Yorumları
+                Doğrulanmış Tüketici Yorumları
               </h2>
             </div>
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-stone-border text-sm">
@@ -358,6 +262,66 @@ export default async function HomePage() {
                 </div>
               </article>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* MANİSA AKHİSAR PRODUCTION & CONTACT LOCATION CARD */}
+      <section
+        id="iletisim"
+        className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14"
+      >
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-border/80 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-6 space-y-4">
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+              Üretim Tesisi & İletişim Merkezi
+            </span>
+            <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-anthracite">
+              Manisa / Akhisar Sıkım & Dolum Tesisimiz
+            </h2>
+            <p className="text-sm text-muted leading-relaxed">
+              Tüm hasat, 22°C soğuk sıkım, laboratuvar kontrol ve kargo çıkış
+              operasyonlarımız Manisa Akhisar tesisimizden yürütülmektedir.
+              Tesisimizi ziyaret etmek veya toptan/bireysel bilgi almak için bize
+              ulaşabilirsiniz.
+            </p>
+            <div className="space-y-2.5 text-sm text-anthracite pt-1">
+              <div className="flex items-start gap-2.5">
+                <MapPin className="w-4 h-4 text-gold shrink-0 mt-1" />
+                <span>
+                  <strong>Adres:</strong> Akhisar Organize Tarım & Zeytincilik
+                  Bölgesi No:18, 45200 Akhisar / Manisa
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Phone className="w-4 h-4 text-gold shrink-0" />
+                <span>
+                  <strong>Telefon:</strong> 0850 302 19 84
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Mail className="w-4 h-4 text-gold shrink-0" />
+                <span>
+                  <strong>E-posta:</strong> merhaba@atakuzeyege.com
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Clock className="w-4 h-4 text-gold shrink-0" />
+                <span>
+                  <strong>Çalışma Saatleri:</strong> Pazartesi – Cumartesi, 09:00 –
+                  18:00
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 rounded-2xl overflow-hidden border border-stone-border h-64 sm:h-72 bg-cream">
+            <iframe
+              title="ATA Manisa Akhisar Üretim ve İletişim Konumu"
+              src="https://www.openstreetmap.org/export/embed.html?bbox=27.76,38.86,27.92,38.98&layer=mapnik&marker=38.9185,27.8401"
+              className="w-full h-full border-0"
+              loading="lazy"
+            />
           </div>
         </div>
       </section>

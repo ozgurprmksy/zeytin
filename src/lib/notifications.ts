@@ -275,7 +275,7 @@ export async function notifyOrderReceived(order: OrderRecord): Promise<void> {
     <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1E201D;background:#FAF8F3;padding:24px;border-radius:16px;border:1px solid #E5DFD2;">
       <h2 style="color:#2E3D2D;margin-top:0;">Siparişiniz Güvenle Alındı</h2>
       <p>Merhaba <strong>${order.customerName}</strong>,</p>
-      <p><strong>${order.orderNumber}</strong> numaralı siparişiniz Ayvalık tesisimizde hazırlık sırasına alındı. 3 saat içinde dolumu tamamlanıp otomatik olarak kargoya verilecektir.</p>
+      <p><strong>${order.orderNumber}</strong> numaralı siparişiniz Manisa Akhisar tesisimizde hazırlık sırasına alındı. 3 saat içinde dolumu tamamlanıp otomatik olarak kargoya verilecektir.</p>
       <p><strong>Toplam Tutar:</strong> ${order.totalAmount} TL<br/><strong>Tahmini Teslimat:</strong> ${order.estimatedDelivery}</p>
       <p><a href="${trackUrl}" style="display:inline-block;background:#2E3D2D;color:#FAF8F3;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold;">Siparişi Canlı Takip Et</a></p>
     </div>
@@ -317,7 +317,7 @@ export async function notifyOrderShipped(
       <h2 style="color:#2E3D2D;margin-top:0;">Siparişiniz Yola Çıktı!</h2>
       <p>Merhaba <strong>${order.customerName}</strong>,</p>
       <p><strong>${order.orderNumber}</strong> numaralı siparişiniz (${earlyLabel}) kargo aracına teslim edildi.</p>
-      <p><strong>Takip Kodu:</strong> ${order.trackingCode}<br/><strong>Rota:</strong> ${order.originCity || "Ayvalık / Balıkesir"} → ${order.city}<br/><strong>Tahmini Teslimat:</strong> ${order.estimatedDelivery}</p>
+      <p><strong>Takip Kodu:</strong> ${order.trackingCode}<br/><strong>Rota:</strong> ${order.originCity || "Akhisar / Manisa"} → ${order.city}<br/><strong>Tahmini Teslimat:</strong> ${order.estimatedDelivery}</p>
       <p><a href="${trackUrl}" style="display:inline-block;background:#B88A3B;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold;">Kargoyu Canlı Takip Et</a></p>
     </div>
   `;
@@ -429,7 +429,7 @@ export async function notifyBackInStockSubscribers(params: {
 
   const productUrl = params.productSlug
     ? `${getAppBaseUrl()}/urun/${params.productSlug}`
-    : `${getAppBaseUrl()}/#urunler`;
+    : `${getAppBaseUrl()}/urunler`;
 
   for (const sub of pending.rows) {
     const subject = `Müjde! ${params.productName} Yeniden Stokta — ATA Kuzey Ege`;

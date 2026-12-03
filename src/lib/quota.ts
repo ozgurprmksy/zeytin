@@ -13,13 +13,13 @@ export interface UserQuotaStatus {
   used: number;
   limit: number;
   remaining: number;
+  unlimited?: boolean;
   periodLabel: string;
   resetsAt: string;
   recentLogs: UsageLogEntry[];
 }
 
 function getCurrentDayWindow() {
-  // Use rolling UTC day boundary (consistent across serverless regions)
   const now = new Date();
   const startOfDay = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0)
@@ -33,38 +33,62 @@ export async function getUserQuota(userId: number): Promise<UserQuotaStatus> {
   const pool = getPool();
   const { startOfDay, nextReset } = getCurrentDayWindow();
 
-  const countRes = await pool.query<{ cnt: string }>(
-    `
-    SELECT COUNT(*)::text AS cnt
-    FROM usage_logs
-    WHERE user_id = $1 AND action_type = 'chat' AND created_at >= $2
-    `,
-    [userId, startOfDay]
-  );
+  const [roleRes, countRes, logsRes] = await Promise.all([
+    pool.query<{ role: string }>(`SELECT role FROM users WHERE id = $1 LIMIT 1`, [
+      userId,
+    ]),
+    pool.query<{ cnt: string }>(
+      `
+      SELECT COUNT(*)::text AS cnt
+      FROM usage_logs
+      WHERE user_id = $1 AND action_type = 'chat' AND created_at >= $2
+      `,
+      [userId, startOfDay]
+    ),
+    pool.query<{
+      id: number;
+      action_type: string;
+      action_label: string;
+      created_at: Date;
+    }>(
+      `
+      SELECT id, action_type, action_label, created_at
+      FROM usage_logs
+      WHERE user_id = $1 AND action_type = 'chat' AND created_at >= $2
+      ORDER BY created_at DESC
+      LIMIT 10
+      `,
+      [userId, startOfDay]
+    ),
+  ]);
 
-  const logsRes = await pool.query<{
-    id: number;
-    action_type: string;
-    action_label: string;
-    created_at: Date;
-  }>(
-    `
-    SELECT id, action_type, action_label, created_at
-    FROM usage_logs
-    WHERE user_id = $1 AND action_type = 'chat' AND created_at >= $2
-    ORDER BY created_at DESC
-    LIMIT 10
-    `,
-    [userId, startOfDay]
-  );
-
+  const isAdmin = roleRes.rows[0]?.role === "admin";
   const used = Number(countRes.rows[0]?.cnt ?? 0);
+
+  if (isAdmin) {
+    return {
+      used,
+      limit: 9999,
+      remaining: 9999,
+      unlimited: true,
+      periodLabel: "Sınırsız (Yönetici)",
+      resetsAt: nextReset.toISOString(),
+      recentLogs: logsRes.rows.map((r) => ({
+        id: Number(r.id),
+        actionType: r.action_type,
+        actionLabel: r.action_label,
+        createdAt: new Date(r.created_at).toISOString(),
+      })),
+    };
+  }
+
   const remaining = Math.max(0, DAILY_QUOTA_LIMIT - used);
 
   return {
     used,
     limit: DAILY_QUOTA_LIMIT,
     remaining,
+    unlimited: false,
     periodLabel: "Günlük",
     resetsAt: nextReset.toISOString(),
     recentLogs: logsRes.rows.map((r) => ({
@@ -87,7 +111,9 @@ export async function consumeUserQuota(
   error?: string;
 }> {
   const current = await getUserQuota(userId);
-  if (current.used >= current.limit) {
+
+  // Admins have no restrictions / unlimited chatbot access
+  if (!current.unlimited && current.used >= current.limit) {
     return {
       allowed: false,
       quota: current,

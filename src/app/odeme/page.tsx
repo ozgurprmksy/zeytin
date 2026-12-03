@@ -240,7 +240,7 @@ export default function CheckoutPage() {
         {
           stage: "received",
           title: "Siparişiniz Onaylandı",
-          location: "ATA Ayvalık Merkez",
+          location: "ATA Manisa Akhisar Merkez",
           timestamp: nowText,
           description: `${paymentLabel} ile ödemeniz güvenle alındı. Dolum sırasına eklendi.`,
           completed: true,
@@ -248,7 +248,7 @@ export default function CheckoutPage() {
         {
           stage: "preparing",
           title: "Taze Dolum & Darbe Korumalı Paketleme",
-          location: "Ayvalık Dolum & Lojistik Tesisi",
+          location: "Akhisar Dolum & Lojistik Tesisi (Manisa)",
           timestamp: "Sırada",
           description:
             "Ürünleriniz hava kanallı özel koruyucu kolilere yerleştirilecek.",
@@ -257,7 +257,7 @@ export default function CheckoutPage() {
         {
           stage: "shipped",
           title: "Kargoya Verildi",
-          location: "Ayvalık Çıkış Şubesi",
+          location: "Akhisar Çıkış Şubesi (Manisa)",
           timestamp: "Bekleniyor",
           description: "Kargo takip numarası SMS ve e-posta ile iletilecektir.",
           completed: false,
@@ -397,7 +397,7 @@ export default function CheckoutPage() {
             Teşekkürler, {confirmedOrder.customerName}!
           </h1>
           <p className="text-sm sm:text-base text-muted mt-2 max-w-lg mx-auto">
-            Ayvalık tesisimizde 2026 hasadından taze dolum ve kırılmaz paketleme
+            Manisa Akhisar tesisimizde 2026 hasadından taze dolum ve kırılmaz paketleme
             süreciniz başlatıldı. Sipariş detayları{" "}
             <strong className="text-anthracite">{confirmedOrder.email}</strong>{" "}
             adresine iletildi.
@@ -486,7 +486,7 @@ export default function CheckoutPage() {
               Örnek Ürün Ekle (1 L Erken Hasat)
             </button>
             <Link
-              href="/#urunler"
+              href="/urunler"
               className="px-6 py-3 rounded-full border border-stone-border text-anthracite text-sm font-semibold hover:border-olive transition-colors"
             >
               Ürünlere Göz At
@@ -1107,7 +1107,7 @@ export default function CheckoutPage() {
               <Truck className="w-4 h-4 text-olive shrink-0 mt-0.5" />
               <span>
                 <strong>Aynı Gün Çıkış:</strong> Saat 15:00&apos;e kadar verilen
-                siparişler bugün Ayvalık&apos;tan yola çıkar.
+                siparişler bugün Manisa Akhisar&apos;dan yola çıkar.
               </span>
             </div>
           </div>

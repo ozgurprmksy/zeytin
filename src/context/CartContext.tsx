@@ -1,8 +1,16 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { CartItem, OrderRecord } from "@/types/store";
 import { DEMO_ORDERS } from "@/data/orders";
+import { useAuth } from "@/context/AuthContext";
 
 export const FREE_SHIPPING_THRESHOLD = 1250;
 export const STANDARD_SHIPPING_FEE = 79;
@@ -40,52 +48,127 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-const CART_STORAGE_KEY = "ata_cart_v1";
+const LEGACY_CART_STORAGE_KEY = "ata_cart_v1";
+const GUEST_CART_STORAGE_KEY = "ata_cart_v1_guest";
 const ORDERS_STORAGE_KEY = "ata_orders_v1";
 
+function getCartStorageKey(userId: number | null): string {
+  return userId ? `ata_cart_v1_user_${userId}` : GUEST_CART_STORAGE_KEY;
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
+  const activeUserId = user?.id ?? null;
+
   const [items, setItems] = useState<CartItem[]>([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponInfo | null>(null);
   const [customOrders, setCustomOrders] = useState<OrderRecord[]>([]);
-  const [hydrated, setHydrated] = useState(false);
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
+  const prevUserIdRef = useRef<number | null | undefined>(undefined);
 
+  // Immediately wipe in-memory cart & coupon on explicit logout
   useEffect(() => {
+    const handleLogout = () => {
+      setItems([]);
+      setAppliedCoupon(null);
+      setIsDrawerOpen(false);
+    };
+    window.addEventListener("ata:logout", handleLogout);
+    return () => window.removeEventListener("ata:logout", handleLogout);
+  }, []);
+
+  // Load isolated per-user cart whenever auth state settles or active account changes
+  useEffect(() => {
+    if (authLoading) return;
+
+    const targetKey = getCartStorageKey(activeUserId);
+    const prevUserId = prevUserIdRef.current;
+    prevUserIdRef.current = activeUserId;
+
     try {
-      const savedCart = localStorage.getItem(CART_STORAGE_KEY);
-      if (savedCart) {
-        const parsed = JSON.parse(savedCart);
-        if (Array.isArray(parsed)) setItems(parsed);
+      // Remove legacy shared key so stale cross-account items never reappear
+      localStorage.removeItem(LEGACY_CART_STORAGE_KEY);
+
+      // Logged out (member/admin -> guest): always start with clean empty cart
+      if (prevUserId && activeUserId === null) {
+        localStorage.removeItem(GUEST_CART_STORAGE_KEY);
+        setItems([]);
+        setAppliedCoupon(null);
+        setIsDrawerOpen(false);
+        setHydratedKey(targetKey);
+        return;
       }
+
+      const savedCartRaw = localStorage.getItem(targetKey);
+      let loadedItems: CartItem[] = [];
+      if (savedCartRaw) {
+        const parsed = JSON.parse(savedCartRaw);
+        if (Array.isArray(parsed)) loadedItems = parsed;
+      }
+
+      // If a fresh guest added items and just logged in as a regular member, carry guest items over
+      if (prevUserId === null && activeUserId !== null && user?.role !== "admin") {
+        const guestRaw = localStorage.getItem(GUEST_CART_STORAGE_KEY);
+        if (guestRaw) {
+          const guestParsed = JSON.parse(guestRaw);
+          if (Array.isArray(guestParsed) && guestParsed.length > 0) {
+            const merged = [...loadedItems];
+            for (const gItem of guestParsed as CartItem[]) {
+              const existingIdx = merged.findIndex(
+                (x) =>
+                  x.productId === gItem.productId &&
+                  x.variantId === gItem.variantId
+              );
+              if (existingIdx > -1) {
+                merged[existingIdx] = {
+                  ...merged[existingIdx],
+                  quantity: Math.min(20, merged[existingIdx].quantity + gItem.quantity),
+                };
+              } else {
+                merged.push(gItem);
+              }
+            }
+            loadedItems = merged;
+          }
+          localStorage.removeItem(GUEST_CART_STORAGE_KEY);
+        }
+      }
+
+      setItems(loadedItems);
+      setAppliedCoupon(null);
+
       const savedOrders = localStorage.getItem(ORDERS_STORAGE_KEY);
       if (savedOrders) {
         const parsedOrders = JSON.parse(savedOrders);
         if (Array.isArray(parsedOrders)) setCustomOrders(parsedOrders);
       }
     } catch {
-      // Ignore storage access errors
+      setItems([]);
     } finally {
-      setHydrated(true);
+      setHydratedKey(targetKey);
     }
-  }, []);
+  }, [authLoading, activeUserId, user?.role]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (authLoading) return;
+    const currentKey = getCartStorageKey(activeUserId);
+    if (hydratedKey !== currentKey) return;
     try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(currentKey, JSON.stringify(items));
     } catch {
       // Ignore storage quota errors
     }
-  }, [items, hydrated]);
+  }, [items, hydratedKey, authLoading, activeUserId]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydratedKey) return;
     try {
       localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(customOrders));
     } catch {
       // Ignore storage quota errors
     }
-  }, [customOrders, hydrated]);
+  }, [customOrders, hydratedKey]);
 
   const addItem = (incoming: CartItem, openCart = true) => {
     setItems((prev) => {

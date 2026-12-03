@@ -13,6 +13,7 @@ import {
   Copy,
   Check,
   BookOpen,
+  Shield,
 } from "lucide-react";
 import { LITERACY_QUIZ_QUESTIONS } from "@/data/literacyQuiz";
 import { useAuth } from "@/context/AuthContext";
@@ -21,7 +22,9 @@ import { useCart } from "@/context/CartContext";
 interface QuizResult {
   score: number;
   totalQuestions: number;
-  badgeTitle: string;
+  minPassScore: number;
+  badgeEarned: boolean;
+  badgeTitle: string | null;
   badgeLevel: string;
   discountPercent: number;
   couponCode: string | null;
@@ -50,6 +53,40 @@ export default function OliveOilLiteracyQuizPage() {
 
   const currentQuestion = LITERACY_QUIZ_QUESTIONS[currentIdx];
   const answeredCount = answers.filter((a) => a !== null).length;
+
+  if (user?.role === "admin") {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 text-center">
+        <div className="bg-white rounded-3xl p-8 border border-stone-border shadow-xs space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-sage-soft text-olive flex items-center justify-center mx-auto">
+            <Shield className="w-7 h-7" />
+          </div>
+          <h1 className="font-editorial text-3xl font-semibold text-anthracite">
+            Yönetici Hesabında Test Kapalıdır
+          </h1>
+          <p className="text-sm text-muted leading-relaxed">
+            Zeytinyağı okuryazarlığı testi yalnızca müşteri hesapları için aktiftir.
+            Yönetici olarak tüm kısıtlamalardan muafsınız.
+          </p>
+          <div className="pt-2 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/yonetim"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark"
+            >
+              <Shield className="w-4 h-4" />
+              <span>Yönetici Paneline Git</span>
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-stone-border text-sm font-semibold text-anthracite hover:border-olive"
+            >
+              Ana Sayfaya Dön
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const selectOption = (optIdx: number) => {
     setAnswers((prev) => prev.map((v, i) => (i === currentIdx ? optIdx : v)));
@@ -105,92 +142,134 @@ export default function OliveOilLiteracyQuizPage() {
           Gerçek Zeytinyağını Ne Kadar Tanıyorsunuz?
         </h1>
         <p className="text-sm text-muted max-w-xl mx-auto">
-          5 kısa soruyu tamamlayın; kişisel sayfanızda{" "}
-          <strong className="text-olive">Okuryazarlık Rozeti</strong> ve{" "}
-          <strong className="text-olive">%15&apos;e varan otomatik indirim kodu</strong>{" "}
-          kazanın.
+          5 soruda en az <strong className="text-olive">3 doğru</strong> yapın;
+          skorunuza göre{" "}
+          <strong className="text-olive">
+            Bilinçli Tüketici (3/5), Kuzey Ege Gurmesi (4/5) veya Hasat Ustası (5/5)
+          </strong>{" "}
+          rozeti ve %15&apos;e varan otomatik indirim kodu kazanın.
         </p>
       </div>
 
       {/* RESULT VIEW */}
       {result ? (
         <div className="space-y-6">
-          <div className="bg-gradient-to-br from-olive via-[#283627] to-[#1d261c] text-ivory rounded-3xl p-7 sm:p-9 text-center space-y-5 shadow-md">
-            <div className="w-16 h-16 rounded-2xl bg-gold/25 border border-gold/50 text-gold-light flex items-center justify-center mx-auto">
-              <Award className="w-8 h-8" />
-            </div>
+          {result.badgeEarned && result.badgeTitle ? (
+            <div className="bg-gradient-to-br from-olive via-[#283627] to-[#1d261c] text-ivory rounded-3xl p-7 sm:p-9 text-center space-y-5 shadow-md">
+              <div className="w-16 h-16 rounded-2xl bg-gold/25 border border-gold/50 text-gold-light flex items-center justify-center mx-auto">
+                <Award className="w-8 h-8" />
+              </div>
 
-            <div>
-              <span className="text-xs uppercase tracking-[0.2em] text-gold-light font-bold">
-                Kazanılan Rozet
-              </span>
-              <h2 className="font-editorial text-3xl sm:text-4xl font-semibold mt-1">
-                {result.badgeTitle}
-              </h2>
-              <p className="text-sm text-ivory/85 mt-1">
-                5 soruda <strong>{result.score}</strong> doğru yanıt verdiniz!
-              </p>
-            </div>
+              <div>
+                <span className="text-xs uppercase tracking-[0.2em] text-gold-light font-bold">
+                  Kazanılan Rozet
+                </span>
+                <h2 className="font-editorial text-3xl sm:text-4xl font-semibold mt-1">
+                  {result.badgeTitle}
+                </h2>
+                <p className="text-sm text-ivory/85 mt-1">
+                  5 soruda <strong>{result.score}</strong> doğru yanıt verdiniz!
+                </p>
+              </div>
 
-            {result.couponCode ? (
-              <div className="max-w-md mx-auto bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-4 space-y-3">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold-light">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Kişisel %{result.discountPercent} İndirim Kodunuz Tanımlandı
-                </div>
-                <div className="flex items-center justify-center gap-2">
-                  <code className="px-4 py-2 rounded-xl bg-white text-olive font-bold text-lg tracking-wider">
-                    {result.couponCode}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={handleCopyCoupon}
-                    className="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-ivory cursor-pointer"
-                    aria-label="Kodu kopyala"
-                  >
-                    {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  </button>
-                </div>
-                <div className="flex flex-wrap justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleApplyToCart}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gold text-white text-xs font-semibold hover:bg-[#a3782f] cursor-pointer"
-                  >
-                    <Tag className="w-3.5 h-3.5" />
-                    <span>Sepete Uygula</span>
-                  </button>
-                  {user && (
-                    <Link
-                      href={`/panel/${user.id}`}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-ivory text-olive text-xs font-semibold"
+              {result.couponCode ? (
+                <div className="max-w-md mx-auto bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-4 space-y-3">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold-light">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Kişisel %{result.discountPercent} İndirim Kodunuz Tanımlandı
+                  </div>
+                  <div className="flex items-center justify-center gap-2">
+                    <code className="px-4 py-2 rounded-xl bg-white text-olive font-bold text-lg tracking-wider">
+                      {result.couponCode}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={handleCopyCoupon}
+                      className="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-ivory cursor-pointer"
+                      aria-label="Kodu kopyala"
                     >
-                      <span>Panelimde Gör</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                      {copied ? (
+                        <Check className="w-4 h-4" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleApplyToCart}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gold text-white text-xs font-semibold hover:bg-[#a3782f] cursor-pointer"
+                    >
+                      <Tag className="w-3.5 h-3.5" />
+                      <span>Sepete Uygula</span>
+                    </button>
+                    {user && (
+                      <Link
+                        href={`/panel/${user.id}`}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-ivory text-olive text-xs font-semibold"
+                      >
+                        <span>Panelimde Gör</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
+                  </div>
+                  {applyFeedback && (
+                    <p className="text-xs text-gold-light font-medium">
+                      {applyFeedback}
+                    </p>
                   )}
                 </div>
-                {applyFeedback && (
-                  <p className="text-xs text-gold-light font-medium">{applyFeedback}</p>
-                )}
+              ) : (
+                <div className="max-w-md mx-auto bg-white/10 border border-white/20 rounded-2xl p-4 space-y-3 text-xs">
+                  <p>
+                    Rozetinizi profilinize kaydetmek ve{" "}
+                    <strong>
+                      %{result.discountPercent} kişisel indirim kodunuzu
+                    </strong>{" "}
+                    otomatik tanımlamak için ücretsiz giriş yapın:
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal("register")}
+                    className="px-5 py-2.5 rounded-full bg-gold text-white font-semibold hover:bg-[#a3782f] cursor-pointer"
+                  >
+                    Üye Ol / Giriş Yap & Kodu Al
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="bg-white rounded-3xl p-7 sm:p-9 border-2 border-amber-300 text-center space-y-4 shadow-xs">
+              <div className="w-16 h-16 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center mx-auto">
+                <XCircle className="w-8 h-8" />
               </div>
-            ) : (
-              <div className="max-w-md mx-auto bg-white/10 border border-white/20 rounded-2xl p-4 space-y-3 text-xs">
-                <p>
-                  Rozetinizi profilinize kaydetmek ve{" "}
-                  <strong>%{result.discountPercent} kişisel indirim kodunuzu</strong>{" "}
-                  otomatik tanımlamak için ücretsiz giriş yapın:
+              <div>
+                <span className="text-xs uppercase tracking-[0.2em] text-amber-700 font-bold">
+                  Rozet Kazanılmadı ({result.score} / {result.totalQuestions} Doğru)
+                </span>
+                <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-anthracite mt-1">
+                  Rozet İçin En Az {result.minPassScore} Doğru Gerekli
+                </h2>
+                <p className="text-sm text-muted mt-2 max-w-lg mx-auto leading-relaxed">
+                  <strong>Bilinçli Tüketici</strong> rozeti ve indirim kodu için 5
+                  sorudan en az 3 doğru yanıt vermeniz gerekiyor (3/5: %10, 4/5:
+                  %12, 5/5: %15). Aşağıdaki bilimsel açıklamaları inceleyip tekrar
+                  deneyebilirsiniz.
                 </p>
+              </div>
+              <div className="pt-2">
                 <button
                   type="button"
-                  onClick={() => openAuthModal("register")}
-                  className="px-5 py-2.5 rounded-full bg-gold text-white font-semibold hover:bg-[#a3782f] cursor-pointer"
+                  onClick={handleRestart}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark cursor-pointer"
                 >
-                  Üye Ol / Giriş Yap & Kodu Al
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Testi Tekrar Çöz</span>
                 </button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Detailed Answers Breakdown */}
           <div className="bg-white rounded-3xl p-6 border border-stone-border space-y-4">

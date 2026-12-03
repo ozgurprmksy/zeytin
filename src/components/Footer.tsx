@@ -9,21 +9,21 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-ivory/15">
           {/* Brand Column */}
           <div className="space-y-4">
-            <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full bg-ivory/10 text-gold-light flex items-center justify-center border border-ivory/20">
-                <Leaf className="w-5 h-5" />
+            <Link href="/" className="inline-flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-ivory/15 text-gold-light flex items-center justify-center border border-gold/40">
+                <Leaf className="w-6 h-6" />
               </div>
               <div className="leading-none">
-                <span className="font-editorial text-2xl font-semibold tracking-[0.14em] text-ivory block">
+                <span className="font-editorial text-4xl font-bold tracking-[0.16em] text-ivory block leading-[0.95]">
                   ATA
                 </span>
-                <span className="text-[10px] uppercase tracking-[0.22em] text-ivory/65 block mt-0.5">
-                  Kuzey Ege • Ayvalık
+                <span className="text-[11px] uppercase tracking-[0.22em] text-gold-light block mt-1 font-semibold">
+                  Manisa • Akhisar
                 </span>
               </div>
             </Link>
             <p className="text-sm leading-relaxed text-ivory/75">
-              Kazdağları eteklerindeki kendi bahçelerimizden tek kaynak, soğuk sıkım
+              Manisa Akhisar&apos;daki kendi bahçelerimizden tek kaynak, soğuk sıkım
               natürel sızma zeytinyağı ve kostiksiz doğal Ege zeytinleri.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -49,27 +49,27 @@ export function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm text-ivory/75">
               <li>
-                <Link href="/#urunler" className="hover:text-gold-light transition-colors">
+                <Link href="/urunler" className="hover:text-gold-light transition-colors">
                   2026 Erken Hasat Zeytinyağı
                 </Link>
               </li>
               <li>
-                <Link href="/#urunler" className="hover:text-gold-light transition-colors">
+                <Link href="/urunler" className="hover:text-gold-light transition-colors">
                   Soğuk Sıkım Natürel Sızma
                 </Link>
               </li>
               <li>
-                <Link href="/#urunler" className="hover:text-gold-light transition-colors">
+                <Link href="/urunler" className="hover:text-gold-light transition-colors">
                   Doğal Fermente Siyah Zeytin
                 </Link>
               </li>
               <li>
-                <Link href="/#urunler" className="hover:text-gold-light transition-colors">
+                <Link href="/urunler" className="hover:text-gold-light transition-colors">
                   Taş Kırma Yeşil Zeytin
                 </Link>
               </li>
               <li>
-                <Link href="/#urunler" className="hover:text-gold-light transition-colors">
+                <Link href="/urunler" className="hover:text-gold-light transition-colors">
                   Gurme Hediye Kutuları
                 </Link>
               </li>
@@ -108,7 +108,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#hasat-hikayesi" className="hover:text-gold-light transition-colors">
+                <Link href="/parti" className="hover:text-gold-light transition-colors">
                   2026 Hasat & Analiz Raporu
                 </Link>
               </li>
@@ -129,7 +129,7 @@ export function Footer() {
             <ul className="space-y-3 text-sm text-ivory/75">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>Küçükköy Bahçeler Mevkii No:18, Ayvalık / Balıkesir</span>
+                <span>Akhisar Organize Tarım & Zeytincilik Bölgesi No:18, Akhisar / Manisa</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-gold shrink-0" />

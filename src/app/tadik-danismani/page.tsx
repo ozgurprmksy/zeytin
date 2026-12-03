@@ -101,6 +101,7 @@ export default function OliveAdvisorPage() {
     );
   }
 
+  const isUnlimited = Boolean(user.role === "admin" || quota?.unlimited);
   const remaining = quota?.remaining ?? 0;
   const limit = quota?.limit ?? 5;
 
@@ -129,7 +130,7 @@ export default function OliveAdvisorPage() {
         >
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-              remaining === 0
+              !isUnlimited && remaining === 0
                 ? "bg-red-50 text-red-700"
                 : "bg-sage-soft text-olive"
             }`}
@@ -137,12 +138,20 @@ export default function OliveAdvisorPage() {
             <Gauge className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-[11px] text-muted">Günlük Chatbot Soru Kotanız</div>
+            <div className="text-[11px] text-muted">
+              {isUnlimited ? "Yönetici Yetkisi" : "Günlük Chatbot Soru Kotanız"}
+            </div>
             <div className="text-sm font-bold text-anthracite">
-              Kalan Hak:{" "}
-              <span className={remaining === 0 ? "text-red-700" : "text-olive"}>
-                {remaining} / {limit}
-              </span>
+              {isUnlimited ? (
+                <span className="text-olive">Sınırsız Erişim</span>
+              ) : (
+                <>
+                  Kalan Hak:{" "}
+                  <span className={remaining === 0 ? "text-red-700" : "text-olive"}>
+                    {remaining} / {limit}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </Link>
@@ -287,7 +296,7 @@ export default function OliveAdvisorPage() {
                   </h2>
                 </div>
                 <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sage-soft text-olive">
-                  Kalan: {remaining}/{limit}
+                  {isUnlimited ? "Sınırsız (Yönetici)" : `Kalan: ${remaining}/${limit}`}
                 </span>
               </div>
 

@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     const resolvedAddress =
       body.shippingAddress?.fullAddress || order.addressMasked;
 
-    // Calculate real distance & intercity bus travel ETA from Ayvalık / Balıkesir
+    // Calculate real distance & intercity bus travel ETA from Akhisar / Manisa
     const now = new Date();
     const logistics = calculateBusLogistics(resolvedCity, {
       orderDate: now,
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
       {
         stage: "preparing",
         title: "Hazırlanıyor (3 Saatlik Dolum & Kırılmaz Paketleme)",
-        location: "Ayvalık Dolum & Lojistik Tesisi",
+        location: "Akhisar Dolum & Lojistik Tesisi (Manisa)",
         timestamp: `Otomatik kargo çıkışı: ${shipAtFormatted}`,
         description:
           "Taze dolum ve hava kanallı kırılmaz paketleme yapılıyor. 3 saat dolduğunda (veya yönetici erken onaylarsa) otomatik kargoya verilecektir.",

@@ -98,7 +98,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
         `
         SELECT id, score, total_questions, badge_title, badge_level, coupon_code, discount_percent, completed_at
         FROM quiz_attempts
-        WHERE user_id = $1
+        WHERE user_id = $1 AND score >= 3
         ORDER BY score DESC, completed_at DESC
         LIMIT 1
         `,

@@ -4,9 +4,11 @@ import { getCurrentUser } from "@/lib/auth";
 import { ensureSchema, getPool } from "@/lib/db";
 import { LITERACY_QUIZ_QUESTIONS } from "@/data/literacyQuiz";
 
+const MIN_PASS_SCORE = 3;
+
 export async function GET() {
   const user = await getCurrentUser();
-  if (!user) {
+  if (!user || user.role === "admin") {
     return NextResponse.json({ ok: true, latestAttempt: null });
   }
 
@@ -16,11 +18,11 @@ export async function GET() {
     `
     SELECT id, score, total_questions, badge_title, badge_level, coupon_code, discount_percent, completed_at
     FROM quiz_attempts
-    WHERE user_id = $1
+    WHERE user_id = $1 AND score >= $2
     ORDER BY score DESC, completed_at DESC
     LIMIT 1
     `,
-    [user.id]
+    [user.id, MIN_PASS_SCORE]
   );
 
   if (rows.length === 0) {
@@ -55,6 +57,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const user = await getCurrentUser();
+    if (user?.role === "admin") {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "ADMIN_QUIZ_DISABLED",
+          error: "Okuryazarlık testi yönetici hesapları için devre dışıdır.",
+        },
+        { status: 403 }
+      );
+    }
+
     let score = 0;
     const details = LITERACY_QUIZ_QUESTIONS.map((q, idx) => {
       const selected = Number(answers[idx]);
@@ -70,31 +84,41 @@ export async function POST(request: NextRequest) {
     });
 
     const totalQuestions = LITERACY_QUIZ_QUESTIONS.length;
+    const badgeEarned = score >= MIN_PASS_SCORE;
+
+    // Strict graduated badge & reward tiers:
+    // 5/5 -> Hasat Ustası (%15)
+    // 4/5 -> Kuzey Ege Gurmesi (%12)
+    // 3/5 -> Bilinçli Tüketici (%10)
+    // 0-2/5 -> Rozet ve kupon kazanılmaz
     const badgeInfo =
       score === 5
         ? { title: "Hasat Ustası", level: "gold", discountPercent: 15, prefix: "USTA15" }
-        : score >= 4
+        : score === 4
         ? { title: "Kuzey Ege Gurmesi", level: "olive", discountPercent: 12, prefix: "GURME12" }
-        : { title: "Bilinçli Tüketici", level: "sage", discountPercent: 10, prefix: "BILINC10" };
+        : score === 3
+        ? { title: "Bilinçli Tüketici", level: "sage", discountPercent: 10, prefix: "BILINC10" }
+        : { title: null, level: "none", discountPercent: 0, prefix: "" };
 
-    const user = await getCurrentUser();
     let assignedCoupon: string | null = null;
     let savedToProfile = false;
 
-    if (user) {
+    if (user && badgeEarned && badgeInfo.title) {
       await ensureSchema();
       const pool = getPool();
 
-      // Reuse existing personal quiz coupon if user already earned one, or create a fresh one
-      const prevRes = await pool.query<{ coupon_code: string | null; discount_percent: number }>(
+      const prevRes = await pool.query<{
+        coupon_code: string | null;
+        discount_percent: number;
+      }>(
         `
         SELECT coupon_code, discount_percent
         FROM quiz_attempts
-        WHERE user_id = $1 AND coupon_code IS NOT NULL
+        WHERE user_id = $1 AND coupon_code IS NOT NULL AND score >= $2
         ORDER BY discount_percent DESC, completed_at DESC
         LIMIT 1
         `,
-        [user.id]
+        [user.id, MIN_PASS_SCORE]
       );
 
       if (
@@ -152,6 +176,8 @@ export async function POST(request: NextRequest) {
       ok: true,
       score,
       totalQuestions,
+      minPassScore: MIN_PASS_SCORE,
+      badgeEarned,
       badgeTitle: badgeInfo.title,
       badgeLevel: badgeInfo.level,
       discountPercent: badgeInfo.discountPercent,
