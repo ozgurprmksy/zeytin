@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getUserQuota } from "@/lib/quota";
 import { PRODUCTS } from "@/data/products";
+import { getAllProductsFromDb } from "@/lib/catalogDb";
 
 type UsagePurpose = "raw-breakfast" | "cooking" | "polyphenol" | "olive-pairing";
 type TasteProfile = "mild" | "balanced" | "intense";
@@ -39,19 +40,23 @@ export async function POST(request: NextRequest) {
       "olive-pairing": "Doğal Sofralık Zeytin Seçimi",
     };
 
-    const quota = await getUserQuota(user.id);
+    const [quota, dbProducts] = await Promise.all([
+      getUserQuota(user.id),
+      getAllProductsFromDb().catch(() => PRODUCTS),
+    ]);
+    const catalog = dbProducts.length > 0 ? dbProducts : PRODUCTS;
 
-    // Choose best-matching product from catalog
-    let product = PRODUCTS[0];
+    // Choose best-matching product from live catalog
+    let product = catalog[0];
     if (usagePurpose === "cooking" || tasteProfile === "mild") {
-      product = PRODUCTS.find((p) => p.id === "ata-ss-02") ?? PRODUCTS[1];
+      product = catalog.find((p) => p.id === "ata-ss-02") ?? catalog[1] ?? catalog[0];
     } else if (usagePurpose === "polyphenol" && tasteProfile === "intense") {
-      product = PRODUCTS.find((p) => p.id === "ata-fb-03") ?? PRODUCTS[2];
+      product = catalog.find((p) => p.id === "ata-fb-03") ?? catalog[2] ?? catalog[0];
     } else if (usagePurpose === "olive-pairing") {
       product =
         tasteProfile === "intense"
-          ? PRODUCTS.find((p) => p.id === "ata-yz-05") ?? PRODUCTS[4]
-          : PRODUCTS.find((p) => p.id === "ata-sz-04") ?? PRODUCTS[3];
+          ? catalog.find((p) => p.id === "ata-yz-05") ?? catalog[4] ?? catalog[0]
+          : catalog.find((p) => p.id === "ata-sz-04") ?? catalog[3] ?? catalog[0];
     }
 
     // Recommend optimal packaging size for household

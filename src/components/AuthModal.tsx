@@ -23,6 +23,7 @@ export function AuthModal() {
 
   const handleSuccess = (loggedUser: ClientUser, mode: AuthTab) => {
     closeAuthModal();
+    router.refresh();
     if (mode === "register") {
       router.push(`/panel/${loggedUser.id}`);
       return;

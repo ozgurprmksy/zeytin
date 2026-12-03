@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { NextRequest, NextResponse } from "next/server";
+import { getCurrentUser, SESSION_COOKIE_NAME } from "@/lib/auth";
 import {
   DbOrderRow,
   ensureSchema,
@@ -9,16 +9,26 @@ import {
 } from "@/lib/db";
 import { getUserQuota } from "@/lib/quota";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json({
+      const response = NextResponse.json({
         ok: true,
         user: null,
         orders: [],
         quota: null,
       });
+      // Clear stale/expired session cookie so middleware & client stay in sync
+      if (request.cookies.get(SESSION_COOKIE_NAME)?.value) {
+        response.cookies.set({
+          name: SESSION_COOKIE_NAME,
+          value: "",
+          path: "/",
+          maxAge: 0,
+        });
+      }
+      return response;
     }
 
     await ensureSchema();

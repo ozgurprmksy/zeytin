@@ -396,6 +396,7 @@ export default function PersonalUserPanelPage() {
           </div>
           <Link
             href="/tadik-danismani"
+            prefetch={false}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-olive hover:text-gold underline underline-offset-4"
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -795,6 +796,7 @@ export default function PersonalUserPanelPage() {
                     </span>
                     <Link
                       href={`/kargo-takip?q=${encodeURIComponent(order.orderNumber)}`}
+                      prefetch={false}
                       className="inline-flex items-center gap-1.5 font-semibold text-olive hover:text-gold shrink-0"
                     >
                       <Truck className="w-3.5 h-3.5" />

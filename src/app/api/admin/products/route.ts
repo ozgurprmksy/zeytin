@@ -148,8 +148,8 @@ export async function POST(request: NextRequest) {
       harvestYear: String(body.specs?.harvestYear || "2026 Yeni Hasat"),
       acidity: String(body.specs?.acidity || "%0.30 Oleik Asit"),
       extractionMethod: String(body.specs?.extractionMethod || "22°C Soğuk Sıkım"),
-      origin: String(body.specs?.origin || "Ayvalık, Balıkesir"),
-      oliveVariety: String(body.specs?.oliveVariety || "Kuzey Ege Ayvalık"),
+      origin: String(body.specs?.origin || "Akhisar, Manisa"),
+      oliveVariety: String(body.specs?.oliveVariety || "Manisa Akhisar"),
       polyphenol: body.specs?.polyphenol
         ? String(body.specs.polyphenol)
         : undefined,

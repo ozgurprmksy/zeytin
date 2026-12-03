@@ -9,7 +9,7 @@ test.describe("ATA Kuzey Ege — Kritik Uçtan Uca (E2E) Akışlar", () => {
     const sitemapRes = await request.get("/sitemap.xml");
     expect(sitemapRes.status()).toBe(200);
     const sitemapXml = await sitemapRes.text();
-    expect(sitemapXml).toContain("/urun/erken-hasat-soguk-sikim-ayvalik-zeytinyagi");
+    expect(sitemapXml).toContain("/urun/erken-hasat-soguk-sikim-akhisar-zeytinyagi");
     expect(sitemapXml).toContain("/parti/ATA-2026-E01");
 
     const robotsRes = await request.get("/robots.txt");
@@ -17,7 +17,7 @@ test.describe("ATA Kuzey Ege — Kritik Uçtan Uca (E2E) Akışlar", () => {
     expect(await robotsRes.text()).toContain("sitemap.xml");
 
     // Verify Product + Review JSON-LD on product detail page
-    await page.goto("/urun/erken-hasat-soguk-sikim-ayvalik-zeytinyagi");
+    await page.goto("/urun/erken-hasat-soguk-sikim-akhisar-zeytinyagi");
     await expect(page.locator("h1")).toContainText("Erken Hasat");
     const jsonLdScripts = await page
       .locator('script[type="application/ld+json"]')
@@ -88,7 +88,7 @@ test.describe("ATA Kuzey Ege — Kritik Uçtan Uca (E2E) Akışlar", () => {
     expect(couponCodeText).toMatch(/^USTA15-/);
 
     // Go to product page, add to cart, proceed to /odeme
-    await page.goto("/urun/erken-hasat-soguk-sikim-ayvalik-zeytinyagi");
+    await page.goto("/urun/erken-hasat-soguk-sikim-akhisar-zeytinyagi");
     await page.getByRole("button", { name: /Hemen Al/i }).click();
     await expect(page).toHaveURL(/\/odeme/, { timeout: 10_000 });
 
@@ -100,7 +100,7 @@ test.describe("ATA Kuzey Ege — Kritik Uçtan Uca (E2E) Akışlar", () => {
     ).toBeVisible();
 
     // Fill shipping address & test Cash-on-Delivery checkout
-    await page.getByPlaceholder(/Mahalle, sokak/i).fill("Cunda Adası Mevlana Cad. No:8");
+    await page.getByPlaceholder(/Mahalle, sokak/i).fill("Akhisar Paşa Mah. 14. Sok. No:8");
     await page.getByRole("button", { name: /Kapıda Ödeme/i }).click();
     await page.getByRole("button", { name: /Siparişi Tamamla/i }).click();
 
@@ -219,5 +219,45 @@ test.describe("ATA Kuzey Ege — Kritik Uçtan Uca (E2E) Akışlar", () => {
     await page.getByRole("button", { name: /Hesabıma Giriş Yap/i }).click();
     await expect(page).toHaveURL(/\/yonetim/, { timeout: 15_000 });
     await expect(page.getByRole("button", { name: "Sepeti aç" })).toContainText("0");
+  });
+
+  test("6. Misafir Ana Sayfayı Gezer → Kayıt Olur → Navbar'dan Hasat Danışmanı ve Kargo Takip Sorunsuz Açılır", async ({
+    page,
+  }) => {
+    const suffix = Date.now().toString(36);
+
+    // 1. Start on homepage as guest (triggers any link prefetches before login)
+    await page.goto("/");
+    await expect(page.locator("h1")).toBeVisible();
+    await page.waitForTimeout(800);
+
+    // 2. Register via Navbar modal (the exact flow real users take)
+    await page.getByRole("button", { name: "Kayıt Ol" }).first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByPlaceholder("Örn: Zeynep Yılmaz").fill("Üye Erişim Test");
+    await dialog.getByPlaceholder("ornek@eposta.com").fill(`member_${suffix}@atakuzeyege.test`);
+    const pwInputs = dialog.locator('input[type="password"]');
+    await pwInputs.nth(0).fill("MemberPass2026!");
+    await pwInputs.nth(1).fill("MemberPass2026!");
+    await dialog.getByRole("button", { name: /Kayıt Ol ve Devam Et/i }).click();
+    await expect(page).toHaveURL(/\/panel\/\d+/, { timeout: 15_000 });
+
+    // 3. Click "Hasat Danışmanı" directly in Navbar -> MUST open /tadik-danismani (no /giris bounce)
+    await page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: "Hasat Danışmanı" }).click();
+    await expect(page).toHaveURL(/\/tadik-danismani/, { timeout: 10_000 });
+    await expect(page.locator("h1")).toContainText("Doğru Zeytin & Zeytinyağı Seçim Rehberi");
+
+    // Run advisor analysis and verify live DB product recommendation works
+    await page.getByRole("button", { name: /Kişisel Ürün & Kalite Eşleşmesi Göster/i }).click();
+    await expect(page.getByText(/Bilimsel Gerekçeler & Okuryazarlık Notları/i)).toBeVisible({
+      timeout: 10_000,
+    });
+
+    // 4. Click "Kargo Takip" directly in Navbar -> MUST open /kargo-takip (no /giris bounce)
+    await page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: "Kargo Takip" }).click();
+    await expect(page).toHaveURL(/\/kargo-takip/, { timeout: 10_000 });
+    await expect(page.locator("h1")).toContainText("Sipariş & Kargo Takip");
+    await expect(page.getByText("ATA-2026-8412").first()).toBeVisible({ timeout: 10_000 });
   });
 });

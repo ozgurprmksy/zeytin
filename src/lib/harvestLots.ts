@@ -221,7 +221,7 @@ export function generateLabReportPdf(lot: HarvestLot): Buffer {
   streamOps.push("40 60 515 2 re f");
   streamOps.push("0.35 0.35 0.35 rg");
   streamOps.push(
-    `BT /F1 8.5 Tf 45 45 Td (ATA Kuzey Ege Gida A.S. - Ayvalik / Balikesir | QR Izlenebilirlik Belgesi) Tj ET`
+    `BT /F1 8.5 Tf 45 45 Td (ATA Kuzey Ege Gida A.S. - Akhisar / Manisa | QR Izlenebilirlik Belgesi) Tj ET`
   );
 
   const streamData = streamOps.join("\n");

@@ -82,7 +82,8 @@ export function OrderTrackingClient() {
     return Array.from(map.values());
   }, [userOrders, localOrders]);
 
-  const initialQuery = searchParams.get("q") ?? "ATA-2026-8412";
+  const initialQuery =
+    searchParams.get("q") ?? searchParams.get("kod") ?? "ATA-2026-8412";
   const [query, setQuery] = useState(initialQuery);
   const [activeOrder, setActiveOrder] = useState<OrderRecord | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -133,7 +134,7 @@ export function OrderTrackingClient() {
 
   useEffect(() => {
     if (!user) return;
-    const urlQuery = searchParams.get("q");
+    const urlQuery = searchParams.get("q") ?? searchParams.get("kod");
     const target = urlQuery || orders[0]?.orderNumber || "ATA-2026-8412";
     setQuery(target);
     runLookup(target);
@@ -153,6 +154,14 @@ export function OrderTrackingClient() {
       // Clipboard fallback ignored
     }
   };
+
+  if (authLoading || !user) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-16 text-center text-sm text-muted">
+        Oturum doğrulanıyor...
+      </div>
+    );
+  }
 
   const currentStageIdx = activeOrder ? stageIndex(activeOrder.stage) : -1;
 
@@ -273,7 +282,7 @@ export function OrderTrackingClient() {
                     Güzergah & Mesafe
                   </span>
                   <span className="font-bold text-anthracite">
-                    {activeOrder.originCity || "Ayvalık / Balıkesir"} →{" "}
+                    {activeOrder.originCity || "Akhisar / Manisa"} →{" "}
                     {activeOrder.city}
                   </span>
                   <span className="text-olive font-semibold block">
@@ -516,7 +525,7 @@ export function OrderTrackingClient() {
 
               <div className="text-center">
                 <Link
-                  href="/#urunler"
+                  href="/urunler"
                   className="text-xs font-semibold text-olive hover:text-gold underline underline-offset-4"
                 >
                   ← 2026 Hasat Ürünlerine Geri Dön

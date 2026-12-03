@@ -328,6 +328,7 @@ export function CartDrawer() {
 
             <Link
               href="/odeme"
+              prefetch={false}
               onClick={closeDrawer}
               className="w-full py-3.5 px-5 rounded-full bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark transition-all flex items-center justify-center gap-2 shadow-sm"
             >

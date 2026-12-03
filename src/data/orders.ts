@@ -35,7 +35,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
       {
         stage: "received",
         title: "Siparişiniz Onaylandı",
-        location: "ATA Ayvalık Merkez",
+        location: "ATA Akhisar Merkez (Manisa)",
         timestamp: "30 Kasım 2026, 14:22",
         description: "Ödemeniz 256-bit SSL ve 3D Secure ile güvenle doğrulandı.",
         completed: true,
@@ -43,7 +43,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
       {
         stage: "preparing",
         title: "Özenle Paketlendi (Darbe Korumalı Koli)",
-        location: "Ayvalık Dolum & Lojistik Tesisi",
+        location: "Akhisar Dolum & Lojistik Tesisi (Manisa)",
         timestamp: "30 Kasım 2026, 17:05",
         description:
           "Cam şişeler hava kanallı özel koruyuculara yerleştirildi ve 2026 hasat analiz kartı eklendi.",
@@ -94,7 +94,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
       {
         stage: "received",
         title: "Siparişiniz Onaylandı",
-        location: "ATA Ayvalık Merkez",
+        location: "ATA Akhisar Merkez (Manisa)",
         timestamp: "2 Aralık 2026, 09:15",
         description: "Siparişiniz başarıyla alındı ve dolum sırasına eklendi.",
         completed: true,
@@ -102,7 +102,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
       {
         stage: "preparing",
         title: "Taze Dolum & Paketleme Aşamasında",
-        location: "Ayvalık Dolum & Lojistik Tesisi",
+        location: "Akhisar Dolum & Lojistik Tesisi (Manisa)",
         timestamp: "2 Aralık 2026, 10:40",
         description:
           "Azot korumalı krom tanktan taze dolum yapıldı, koruyucu çift oluklu koliye alınıyor.",
@@ -111,7 +111,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
       {
         stage: "shipped",
         title: "Kargoya Verildi",
-        location: "Ayvalık Çıkış Şubesi",
+        location: "Akhisar Çıkış Şubesi (Manisa)",
         timestamp: "Tahmini: Bugün 17:30",
         description: "Kargo çıkışı yapıldığında SMS ve e-posta ile bilgilendirileceksiniz.",
         completed: false,
@@ -153,7 +153,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
       {
         stage: "received",
         title: "Siparişiniz Onaylandı",
-        location: "ATA Ayvalık Merkez",
+        location: "ATA Akhisar Merkez (Manisa)",
         timestamp: "24 Kasım 2026, 11:08",
         description: "Siparişiniz onaylandı ve hediye notunuz baskıya alındı.",
         completed: true,
@@ -161,7 +161,7 @@ export const DEMO_ORDERS: OrderRecord[] = [
       {
         stage: "preparing",
         title: "Hediye Kutusu Hazırlandı",
-        location: "Ayvalık Dolum & Lojistik Tesisi",
+        location: "Akhisar Dolum & Lojistik Tesisi (Manisa)",
         timestamp: "24 Kasım 2026, 14:30",
         description: "Özel tasarım hediye kutusu darbe koruyucu dış ambalaja alındı.",
         completed: true,

@@ -726,6 +726,7 @@ export function OliveOilEducationHub() {
           <div className="pt-4 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <Link
               href="/tadik-danismani"
+              prefetch={false}
               className="flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-white/10 hover:bg-white/18 transition-colors"
             >
               <span className="inline-flex items-center gap-2 font-semibold">

@@ -268,7 +268,7 @@ export async function sendSmsNotification(params: {
 
 export async function notifyOrderReceived(order: OrderRecord): Promise<void> {
   const baseUrl = getAppBaseUrl();
-  const trackUrl = `${baseUrl}/kargo-takip?kod=${encodeURIComponent(order.orderNumber)}`;
+  const trackUrl = `${baseUrl}/kargo-takip?q=${encodeURIComponent(order.orderNumber)}`;
   const subject = `Siparişiniz Alındı (#${order.orderNumber}) — ATA Kuzey Ege`;
   const text = `Merhaba ${order.customerName}, ${order.orderNumber} numaralı siparişiniz (${order.totalAmount} TL) alındı. 3 saatlik taze dolum & kırılmaz paketleme sürecine alındı. Tahmini teslimat: ${order.estimatedDelivery}. Takip: ${trackUrl}`;
   const html = `
@@ -306,7 +306,7 @@ export async function notifyOrderShipped(
   isEarlyByAdmin: boolean
 ): Promise<void> {
   const baseUrl = getAppBaseUrl();
-  const trackUrl = `${baseUrl}/kargo-takip?kod=${encodeURIComponent(order.orderNumber)}`;
+  const trackUrl = `${baseUrl}/kargo-takip?q=${encodeURIComponent(order.orderNumber)}`;
   const earlyLabel = isEarlyByAdmin
     ? "Erken Hazırlandı & Kargoya Verildi"
     : "3 Saatlik Hazırlık Tamamlandı — Kargoya Verildi";

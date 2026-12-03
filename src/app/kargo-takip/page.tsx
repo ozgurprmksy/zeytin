@@ -2,6 +2,8 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { OrderTrackingClient } from "@/components/OrderTrackingClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Güvenli Kargo Takip | ATA Kuzey Ege",
   description:

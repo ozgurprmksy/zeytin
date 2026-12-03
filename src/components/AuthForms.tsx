@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Mail,
   Lock,
@@ -27,6 +28,7 @@ export function AuthForms({
   onTabChange,
   onSuccess,
 }: AuthFormsProps) {
+  const router = useRouter();
   const { refreshUser } = useAuth();
 
   // Login fields
@@ -75,10 +77,11 @@ export function AuthForms({
       }
 
       await refreshUser();
+      router.refresh();
       setSuccessMsg(`Hoş geldiniz, ${data.user.fullName}! Yönlendiriliyorsunuz...`);
       setTimeout(() => {
         onSuccess?.(data.user, "login");
-      }, 300);
+      }, 200);
     } catch {
       setError("Sunucuya ulaşılamadı. Lütfen tekrar deneyin.");
     } finally {
@@ -122,10 +125,11 @@ export function AuthForms({
       }
 
       await refreshUser();
+      router.refresh();
       setSuccessMsg("Hesabınız oluşturuldu! Kişisel sayfanıza yönlendiriliyorsunuz...");
       setTimeout(() => {
         onSuccess?.(data.user, "register");
-      }, 300);
+      }, 200);
     } catch {
       setError("Sunucuya ulaşılamadı. Lütfen tekrar deneyin.");
     } finally {

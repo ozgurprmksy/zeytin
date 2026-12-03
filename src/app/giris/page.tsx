@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Leaf, ShieldCheck, Truck, Sparkles, Lock } from "lucide-react";
@@ -54,13 +54,16 @@ function LoginPageContent() {
   const searchParams = useSearchParams();
   const { user, loading } = useAuth();
   const [tab, setTab] = useState<AuthTab>("login");
+  const redirectedRef = useRef(false);
 
   const nextPath = sanitizeNextPath(searchParams.get("next"));
   const authRequired = searchParams.get("reason") === "auth_required";
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && user && !redirectedRef.current) {
+      redirectedRef.current = true;
       const dest = resolvePostAuthDestination(user, "login", nextPath);
+      router.refresh();
       router.replace(dest);
     }
   }, [loading, user, router, nextPath]);
@@ -117,10 +120,10 @@ function LoginPageContent() {
           <div className="pt-8 mt-8 border-t border-ivory/15 text-xs text-ivory/70">
             Ürün kataloğunu incelemek için{" "}
             <Link
-              href="/#urunler"
+              href="/urunler"
               className="text-gold-light font-semibold underline underline-offset-2"
             >
-              Ana Sayfaya Dön →
+              Ürünlere Göz At →
             </Link>
           </div>
         </div>
@@ -142,11 +145,14 @@ function LoginPageContent() {
             activeTab={tab}
             onTabChange={setTab}
             onSuccess={(loggedUser, mode) => {
+              if (redirectedRef.current) return;
+              redirectedRef.current = true;
               const dest = resolvePostAuthDestination(
                 loggedUser,
                 mode,
                 nextPath
               );
+              router.refresh();
               router.replace(dest);
             }}
           />

@@ -92,10 +92,10 @@ export function InvoicePreviewModal({
                 ATA Kuzey Ege Doğal Gıda Ltd. Şti.
               </div>
               <div className="text-xs text-muted">
-                Küçükköy Bahçeler Mevkii No:18, Ayvalık / Balıkesir
+                Akhisar Organize Tarım & Zeytincilik Bölgesi No:18, Akhisar / Manisa
               </div>
               <div className="text-xs text-muted">
-                Ayvalık V.D. • VKN: 1090482914 • merhaba@atakuzeyege.com
+                Akhisar V.D. • VKN: 1090482914 • merhaba@atakuzeyege.com
               </div>
             </div>
 

@@ -135,7 +135,31 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      setItems(loadedItems);
+      if (prevUserId === undefined) {
+        // Preserve items clicked right before initial /api/auth/me settled
+        setItems((pending) => {
+          if (pending.length === 0) return loadedItems;
+          const merged = [...loadedItems];
+          for (const pItem of pending) {
+            const idx = merged.findIndex(
+              (x) =>
+                x.productId === pItem.productId &&
+                x.variantId === pItem.variantId
+            );
+            if (idx > -1) {
+              merged[idx] = {
+                ...merged[idx],
+                quantity: Math.min(20, merged[idx].quantity + pItem.quantity),
+              };
+            } else {
+              merged.push(pItem);
+            }
+          }
+          return merged;
+        });
+      } else {
+        setItems(loadedItems);
+      }
       setAppliedCoupon(null);
 
       const savedOrders = localStorage.getItem(ORDERS_STORAGE_KEY);

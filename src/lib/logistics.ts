@@ -179,7 +179,7 @@ export function calculateBusLogistics(
     destCoords.lat,
     destCoords.lng
   );
-  // Same province (Ayvalık -> Balıkesir) minimum realistic road distance ~35–125 km
+  // Same province (Akhisar -> Manisa) minimum realistic road distance ~35–125 km
   const distanceKm = Math.max(
     35,
     Math.round(straightKm * ROAD_TORTUOSITY_FACTOR)

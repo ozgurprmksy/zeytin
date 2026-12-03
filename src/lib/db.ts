@@ -472,7 +472,19 @@ async function runSchemaInit(): Promise<void> {
         $8, TRUE, $9, $10, $11, $12,
         $13::jsonb, $14::jsonb, $15::jsonb, $16::jsonb, $17::jsonb
       )
-      ON CONFLICT (id) DO NOTHING;
+      ON CONFLICT (id) DO UPDATE
+      SET
+        slug = EXCLUDED.slug,
+        subtitle = EXCLUDED.subtitle,
+        short_description = EXCLUDED.short_description,
+        full_description = EXCLUDED.full_description,
+        specs = EXCLUDED.specs,
+        images = EXCLUDED.images
+      WHERE
+        products.slug LIKE '%ayvalik%'
+        OR products.subtitle ~* '(ayval|edremit|pelitk)'
+        OR products.full_description ~* '(kazda|ayval|edremit|pelitk)'
+        OR products.specs::text ~* '(ayval|edremit|pelitk|balıkesir)';
       `,
       [
         product.id,
@@ -570,21 +582,21 @@ async function runSchemaInit(): Promise<void> {
     );
   }
 
-  // Seed authentic 2026 Kuzey Ege harvest lots idempotently
+  // Seed authentic 2026 Manisa Akhisar harvest lots idempotently
   const seedLots = [
     {
       lotNo: "ATA-2026-E01",
       productId: "ata-eh-01",
-      productSlug: "erken-hasat-soguk-sikim-ayvalik-zeytinyagi",
+      productSlug: "erken-hasat-soguk-sikim-akhisar-zeytinyagi",
       productName: "Erken Hasat Soğuk Sıkım Natürel Sızma",
       harvestDate: "14 Ekim 2026, 06:30",
       pressDate: "14 Ekim 2026, 10:00",
       bottlingDate: "28 Ekim 2026",
-      groveName: "Altınova Poyraz Bahçesi (Parsel 14)",
-      groveRegion: "Ayvalık / Balıkesir — Kazdağları Hava Koridoru",
-      latitude: 39.2984,
-      longitude: 26.7312,
-      oliveVariety: "%100 Tek Bahçe Ayvalık (Edremit)",
+      groveName: "Akhisar Poyraz Yamacı Bahçesi (Parsel 14)",
+      groveRegion: "Akhisar / Manisa — Kuzey Ege Hava Koridoru",
+      latitude: 38.9185,
+      longitude: 27.8401,
+      oliveVariety: "%100 Tek Bahçe Akhisar Uslu & Trilye",
       extractionTempC: 22.0,
       harvestToPressHours: 3.5,
       acidityPercent: 0.24,
@@ -593,7 +605,7 @@ async function runSchemaInit(): Promise<void> {
       k232: 1.62,
       k270: 0.12,
       deltaK: 0.002,
-      labName: "Ayvalık Ticaret Odası Akredite Zeytinyağı Laboratuvarı (ISO/IEC 17025)",
+      labName: "Akhisar Ticaret Odası Akredite Zeytinyağı Laboratuvarı (ISO/IEC 17025)",
       labCertNo: "ATO-LAB-2026-08412",
       tankCode: "KROM-N2-04 (Azot Korumalı)",
       bottleCount: 850,
@@ -608,11 +620,11 @@ async function runSchemaInit(): Promise<void> {
       harvestDate: "06 Kasım 2026, 07:15",
       pressDate: "06 Kasım 2026, 11:30",
       bottlingDate: "15 Kasım 2026",
-      groveName: "Havran Güney Yamacı Zeytinliği (Parsel 22)",
-      groveRegion: "Edremit Körfezi & Havran / Balıkesir",
-      latitude: 39.5586,
-      longitude: 27.0981,
-      oliveVariety: "Edremit (Ayvalık) — Yarı Olgun Hasat",
+      groveName: "Akhisar Güney Yamacı Zeytinliği (Parsel 22)",
+      groveRegion: "Akhisar & Zeytinliova / Manisa",
+      latitude: 38.9412,
+      longitude: 27.8124,
+      oliveVariety: "Akhisar — Yarı Olgun Hasat",
       extractionTempC: 23.8,
       harvestToPressHours: 4.2,
       acidityPercent: 0.42,
@@ -621,8 +633,8 @@ async function runSchemaInit(): Promise<void> {
       k232: 1.78,
       k270: 0.14,
       deltaK: 0.004,
-      labName: "Edremit Ticaret Borsası Akredite Gıda Laboratuvarı (ISO/IEC 17025)",
-      labCertNo: "ETB-LAB-2026-11904",
+      labName: "Akhisar Ticaret Borsası Akredite Gıda Laboratuvarı (ISO/IEC 17025)",
+      labCertNo: "ATB-LAB-2026-11904",
       tankCode: "KROM-N2-09 (Azot Korumalı)",
       bottleCount: 1200,
       tastingNotes:
@@ -636,11 +648,11 @@ async function runSchemaInit(): Promise<void> {
       harvestDate: "18 Ekim 2026, 06:00",
       pressDate: "18 Ekim 2026, 09:15",
       bottlingDate: "24 Ekim 2026",
-      groveName: "Pelitköy Anıt Ağaçlar Bahçesi (150+ Yaş)",
-      groveRegion: "Pelitköy, Burhaniye / Balıkesir",
-      latitude: 39.4235,
-      longitude: 26.9421,
-      oliveVariety: "Ayvalık — Eski Bahçe Numaralı Seri",
+      groveName: "Zeytinliova Anıt Ağaçlar Bahçesi (150+ Yaş)",
+      groveRegion: "Zeytinliova, Akhisar / Manisa",
+      latitude: 38.9648,
+      longitude: 27.7955,
+      oliveVariety: "Akhisar — Eski Bahçe Numaralı Seri",
       extractionTempC: 21.5,
       harvestToPressHours: 3.2,
       acidityPercent: 0.30,
@@ -649,7 +661,7 @@ async function runSchemaInit(): Promise<void> {
       k232: 1.66,
       k270: 0.13,
       deltaK: 0.003,
-      labName: "Ayvalık Ticaret Odası Akredite Zeytinyağı Laboratuvarı (ISO/IEC 17025)",
+      labName: "Akhisar Ticaret Odası Akredite Zeytinyağı Laboratuvarı (ISO/IEC 17025)",
       labCertNo: "ATO-LAB-2026-08955",
       tankCode: "TAS-PRES-01 (Doğal Dinlendirme)",
       bottleCount: 600,
@@ -664,10 +676,10 @@ async function runSchemaInit(): Promise<void> {
       harvestDate: "12 Aralık 2025 (8 Ay Doğal Fermantasyon)",
       pressDate: "18 Ağustos 2026 (Sele Hasat Açımı)",
       bottlingDate: "02 Kasım 2026",
-      groveName: "Mudanya & Kuzey Ege Yamaç Bahçesi",
-      groveRegion: "Gemlik / Mudanya Hattı",
-      latitude: 40.3752,
-      longitude: 28.8825,
+      groveName: "Akhisar & Kuzey Ege Yamaç Bahçesi",
+      groveRegion: "Akhisar / Manisa",
+      latitude: 38.9261,
+      longitude: 27.8542,
       oliveVariety: "İri Kalibre (201–230) Trilye / Gemlik",
       extractionTempC: 18.0,
       harvestToPressHours: 2.0,
@@ -677,8 +689,8 @@ async function runSchemaInit(): Promise<void> {
       k232: 1.70,
       k270: 0.13,
       deltaK: 0.003,
-      labName: "Bursa Gıda Kontrol & Fermantasyon Laboratuvarı (ISO/IEC 17025)",
-      labCertNo: "BGK-LAB-2026-04419",
+      labName: "Akhisar Gıda Kontrol & Fermantasyon Laboratuvarı (ISO/IEC 17025)",
+      labCertNo: "AGK-LAB-2026-04419",
       tankCode: "SELE-KAYA-03 (Kostiksiz)",
       bottleCount: 950,
       tastingNotes:
@@ -692,8 +704,8 @@ async function runSchemaInit(): Promise<void> {
       harvestDate: "29 Eylül 2026, 07:00",
       pressDate: "29 Eylül 2026 (Taş Kırma & Doğal Tatlandırma)",
       bottlingDate: "30 Ekim 2026",
-      groveName: "Akhisar & Ayvalık Domat Bahçesi",
-      groveRegion: "Akhisar & Ayvalık / Ege",
+      groveName: "Akhisar Domat Zeytin Bahçesi",
+      groveRegion: "Akhisar / Manisa",
       latitude: 38.9185,
       longitude: 27.8401,
       oliveVariety: "İri Etli Domat Yeşil Zeytin",
@@ -710,7 +722,7 @@ async function runSchemaInit(): Promise<void> {
       tankCode: "SALAMURA-07 (Limon & Kaya Tuzu)",
       bottleCount: 780,
       tastingNotes:
-        "Çıtır diri doku, taze Bodrum limonu dilimleri ve Kazdağı kekiğiyle kostiksiz ferahlık.",
+        "Çıtır diri doku, taze Bodrum limonu dilimleri ve Akhisar dağ kekiğiyle kostiksiz ferahlık.",
     },
     {
       lotNo: "ATA-2026-HS06",
@@ -720,11 +732,11 @@ async function runSchemaInit(): Promise<void> {
       harvestDate: "Ekim 2026 Karma İlk Hasat Seçkisi",
       pressDate: "14 Ekim 2026 (22°C Soğuk Sıkım)",
       bottlingDate: "05 Kasım 2026",
-      groveName: "Altınova & Pelitköy Seçkin Parseller",
-      groveRegion: "Ayvalık / Balıkesir",
-      latitude: 39.3193,
-      longitude: 26.6934,
-      oliveVariety: "Ayvalık, Gemlik & Domat",
+      groveName: "Akhisar & Zeytinliova Seçkin Parseller",
+      groveRegion: "Akhisar / Manisa",
+      latitude: 38.9224,
+      longitude: 27.8365,
+      oliveVariety: "Akhisar Uslu, Trilye & Domat",
       extractionTempC: 22.0,
       harvestToPressHours: 3.5,
       acidityPercent: 0.24,
@@ -733,7 +745,7 @@ async function runSchemaInit(): Promise<void> {
       k232: 1.62,
       k270: 0.12,
       deltaK: 0.002,
-      labName: "Ayvalık Ticaret Odası Akredite Zeytinyağı Laboratuvarı (ISO/IEC 17025)",
+      labName: "Akhisar Ticaret Odası Akredite Zeytinyağı Laboratuvarı (ISO/IEC 17025)",
       labCertNo: "ATO-LAB-2026-08412",
       tankCode: "KROM-N2-04 & SELE-03",
       bottleCount: 450,
@@ -759,7 +771,22 @@ async function runSchemaInit(): Promise<void> {
         $17, $18, $19, $20, $21, $22, $23,
         $24, $25
       )
-      ON CONFLICT (lot_no) DO NOTHING;
+      ON CONFLICT (lot_no) DO UPDATE
+      SET
+        product_slug = EXCLUDED.product_slug,
+        grove_name = EXCLUDED.grove_name,
+        grove_region = EXCLUDED.grove_region,
+        latitude = EXCLUDED.latitude,
+        longitude = EXCLUDED.longitude,
+        olive_variety = EXCLUDED.olive_variety,
+        lab_name = EXCLUDED.lab_name,
+        lab_cert_no = EXCLUDED.lab_cert_no,
+        tasting_notes = EXCLUDED.tasting_notes
+      WHERE
+        harvest_lots.product_slug LIKE '%ayvalik%'
+        OR harvest_lots.grove_region ~* '(ayval|kazda|edremit|pelitk|balıkesir)'
+        OR harvest_lots.lab_name ~* '(ayval|edremit)'
+        OR harvest_lots.tasting_notes ~* 'kazda';
       `,
       [
         lot.lotNo,
@@ -814,7 +841,9 @@ async function runSchemaInit(): Promise<void> {
         events
       )
       VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15::jsonb)
-      ON CONFLICT (order_number) DO NOTHING;
+      ON CONFLICT (order_number) DO UPDATE
+      SET events = EXCLUDED.events
+      WHERE orders.events::text ~* 'ayval';
       `,
       [
         ord.orderNumber,
@@ -863,6 +892,13 @@ async function runSchemaInit(): Promise<void> {
       ]
     );
   }
+
+  // Migrate any legacy Ayvalık / Balıkesir origin_city values in orders to Akhisar / Manisa
+  await pool.query(`
+    UPDATE orders
+    SET origin_city = 'Akhisar / Manisa'
+    WHERE origin_city ~* 'ayval|balıkesir';
+  `);
 
   // Seed inventory from PRODUCTS catalog with realistic sales & low-stock items
   const initialLowStockOverrides: Record<

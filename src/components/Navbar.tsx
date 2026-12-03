@@ -25,21 +25,29 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 
 const ALL_NAV_LINKS = [
-  { href: "/urunler", label: "Ürünler", icon: ShoppingBag, hideForAdmin: false },
-  { href: "/parti", label: "Parti QR", icon: QrCode, hideForAdmin: false },
+  { href: "/urunler", label: "Ürünler", icon: ShoppingBag, hideForAdmin: false, protected: false },
+  { href: "/parti", label: "Parti QR", icon: QrCode, hideForAdmin: false, protected: false },
   {
     href: "/okuryazarlik-testi",
     label: "Bilgi Testi",
     icon: Award,
     hideForAdmin: true,
+    protected: false,
   },
   {
     href: "/tadik-danismani",
     label: "Hasat Danışmanı",
     icon: Sparkles,
     hideForAdmin: false,
+    protected: true,
   },
-  { href: "/kargo-takip", label: "Kargo Takip", icon: Truck, hideForAdmin: false },
+  {
+    href: "/kargo-takip",
+    label: "Kargo Takip",
+    icon: Truck,
+    hideForAdmin: false,
+    protected: true,
+  },
 ];
 
 export function Navbar() {
@@ -123,6 +131,7 @@ export function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  prefetch={link.protected ? false : undefined}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap ${
                     isActive
                       ? "bg-olive text-ivory shadow-sm"
@@ -168,6 +177,7 @@ export function Navbar() {
                 {isAdmin && (
                   <Link
                     href="/yonetim"
+                    prefetch={false}
                     className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-full bg-gold text-white text-xs font-bold hover:bg-[#a3782f] transition-colors shadow-xs whitespace-nowrap shrink-0"
                   >
                     <Shield className="w-3.5 h-3.5 shrink-0" />
@@ -176,6 +186,7 @@ export function Navbar() {
                 )}
                 <Link
                   href={`/panel/${user.id}`}
+                  prefetch={false}
                   className="h-10 inline-flex items-center gap-2 px-3 sm:px-3.5 rounded-full border border-olive/35 bg-sage-soft text-olive text-xs sm:text-sm font-semibold hover:border-olive transition-colors whitespace-nowrap shrink-0"
                 >
                   <span className="w-5 h-5 rounded-full bg-olive text-ivory text-[11px] font-bold flex items-center justify-center shrink-0">
@@ -247,6 +258,7 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch={link.protected ? false : undefined}
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center justify-between px-4 py-3 rounded-2xl text-base font-semibold border transition-colors ${
                   isActive
@@ -274,6 +286,7 @@ export function Navbar() {
               <div className="flex-1 flex items-center gap-2">
                 <Link
                   href={`/panel/${user.id}`}
+                  prefetch={false}
                   onClick={() => setMobileOpen(false)}
                   className="flex-1 py-2.5 px-4 rounded-xl bg-sage-soft text-olive text-sm font-semibold text-center"
                 >
@@ -282,6 +295,7 @@ export function Navbar() {
                 {isAdmin && (
                   <Link
                     href="/yonetim"
+                    prefetch={false}
                     onClick={() => setMobileOpen(false)}
                     className="py-2.5 px-4 rounded-xl bg-gold text-white text-sm font-semibold text-center"
                   >

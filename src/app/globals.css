@@ -16,17 +16,17 @@
 
 /* Harmonized Mediterranean Evening Olive & Brushed Gold Dark Theme */
 html.dark {
-  --bg-ivory: #0F130F;
-  --bg-cream: #161C15;
-  --border-stone: #2B3629;
-  --brand-olive: #95BD8A;
-  --brand-olive-dark: #385234;
-  --brand-sage: #86AD7B;
-  --brand-sage-soft: #202C1E;
-  --brand-gold: #DBB25E;
+  --bg-ivory: #0E130E;
+  --bg-cream: #151B14;
+  --border-stone: #2B3729;
+  --brand-olive: #A2CA97;
+  --brand-olive-dark: #334B30;
+  --brand-sage: #8BB780;
+  --brand-sage-soft: #1F2B1D;
+  --brand-gold: #DDB460;
   --brand-gold-light: #2A2315;
-  --text-anthracite: #F2EFE6;
-  --text-muted: #A7B1A2;
+  --text-anthracite: #F3F0E7;
+  --text-muted: #ABB5A7;
   color-scheme: dark;
 }
 
@@ -79,43 +79,141 @@ html.dark .bg-white\/92,
 html.dark .bg-white\/90,
 html.dark .bg-white\/85,
 html.dark .bg-white\/80 {
-  background-color: #1B221A !important;
+  background-color: #1B231A !important;
 }
 
 /* Filled olive surfaces (buttons, header strip, footer, active pills) */
 html.dark .bg-olive,
 html.dark .bg-olive\/92 {
-  background-color: #2B4028 !important;
+  background-color: #243822 !important;
   color: #F4F1E8 !important;
+}
+
+/* Luminous olive fills specifically for progress & acidity gauge bars */
+html.dark .h-full.bg-olive.rounded-full {
+  background-color: #7BB16F !important;
+}
+
+/* Prevent dark olive hero/banner gradients from starting with bright mint #A2CA97 */
+html.dark .bg-gradient-to-br.from-olive,
+html.dark .bg-gradient-to-r.from-olive.text-ivory {
+  --tw-gradient-from: #21341F !important;
+}
+
+html.dark .bg-gradient-to-t.from-olive {
+  --tw-gradient-from: #4A7544 !important;
+}
+
+html.dark .bg-gradient-to-r.from-olive.to-emerald-600 {
+  --tw-gradient-from: #55854E !important;
+  --tw-gradient-to: #34D399 !important;
 }
 
 html.dark .hover\:bg-olive-dark:hover,
 html.dark .hover\:bg-olive:hover {
-  background-color: #375233 !important;
+  background-color: #314B2E !important;
   color: #FAF8F3 !important;
 }
 
 html.dark footer.bg-olive {
-  background-color: #131A12 !important;
-  border-top: 1px solid #2B3629;
+  background-color: #121811 !important;
+  border-top: 1px solid #2B3729;
 }
 
-/* Keep crisp light text on dark olive / gold filled surfaces */
+/* ========================================================================= */
+/* CRITICAL: Keep warm alabaster ink & glass on dark surfaces (since         */
+/* --bg-ivory is #0E130E in dark mode, Tailwind opacity utils would turn     */
+/* text-ivory/* and bg-ivory/10..20 dark black without explicit overrides).  */
+/* ========================================================================= */
 html.dark .text-ivory {
-  color: #F4F1E8;
+  color: #F4F1E8 !important;
+}
+html.dark .text-ivory\/95 {
+  color: rgba(244, 241, 232, 0.95) !important;
+}
+html.dark .text-ivory\/90 {
+  color: rgba(244, 241, 232, 0.92) !important;
+}
+html.dark .text-ivory\/85 {
+  color: rgba(244, 241, 232, 0.87) !important;
+}
+html.dark .text-ivory\/80 {
+  color: rgba(244, 241, 232, 0.82) !important;
+}
+html.dark .text-ivory\/75 {
+  color: rgba(244, 241, 232, 0.77) !important;
+}
+html.dark .text-ivory\/70 {
+  color: rgba(244, 241, 232, 0.72) !important;
+}
+html.dark .text-ivory\/65 {
+  color: rgba(244, 241, 232, 0.68) !important;
+}
+html.dark .text-ivory\/60 {
+  color: rgba(244, 241, 232, 0.64) !important;
+}
+html.dark .group:hover .group-hover\:text-ivory {
+  color: #F4F1E8 !important;
+}
+html.dark .placeholder\:text-ivory\/65::placeholder {
+  color: rgba(244, 241, 232, 0.65) !important;
 }
 
+/* Translucent alabaster glass pills & borders on dark olive cards/headers */
+html.dark .bg-ivory\/10 {
+  background-color: rgba(244, 241, 232, 0.09) !important;
+}
+html.dark .bg-ivory\/12 {
+  background-color: rgba(244, 241, 232, 0.11) !important;
+}
+html.dark .bg-ivory\/15 {
+  background-color: rgba(244, 241, 232, 0.14) !important;
+}
+html.dark .hover\:bg-ivory\/20:hover {
+  background-color: rgba(244, 241, 232, 0.21) !important;
+}
+html.dark .border-ivory\/15 {
+  border-color: rgba(244, 241, 232, 0.16) !important;
+}
+html.dark .border-ivory\/20 {
+  border-color: rgba(244, 241, 232, 0.22) !important;
+}
+
+/* Modal & lightbox backdrops: keep deep dark scrim instead of light text-anthracite */
+html.dark .bg-anthracite\/45 {
+  background-color: rgba(5, 8, 5, 0.68) !important;
+}
+html.dark .bg-anthracite\/50 {
+  background-color: rgba(5, 8, 5, 0.72) !important;
+}
+html.dark .bg-anthracite\/55 {
+  background-color: rgba(5, 8, 5, 0.76) !important;
+}
+html.dark .bg-anthracite\/85 {
+  background-color: rgba(5, 8, 5, 0.88) !important;
+}
+html.dark .bg-anthracite\/92 {
+  background-color: rgba(5, 8, 5, 0.94) !important;
+}
+
+/* Warm champagne gold accents & high-contrast gold CTA buttons */
 html.dark .text-gold-light {
-  color: #EDD293;
+  color: #F0D594 !important;
 }
 
 html.dark .bg-gold {
-  background-color: #C4973F !important;
-  color: #121510 !important;
+  background-color: #D2A64B !important;
+  color: #111510 !important;
 }
 
-html.dark .bg-gold.text-white {
-  color: #121510 !important;
+html.dark .bg-gold.text-white,
+html.dark .bg-gold.text-ivory {
+  color: #111510 !important;
+}
+
+html.dark .bg-gold.hover\:bg-\[\#a3782f\]:hover {
+  background-color: #E2BA66 !important;
+  color: #111510 !important;
 }
 
 /* Form controls */
@@ -124,12 +222,23 @@ html.dark select,
 html.dark textarea {
   background-color: #131912;
   border-color: #303E2E;
-  color: #F2EFE6;
+  color: #F3F0E7;
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #7D8779;
+  color: #828D7F;
+}
+
+/* Keep translucent search inputs inside dark hero headers harmonized */
+html.dark .bg-white\/14 {
+  background-color: rgba(244, 241, 232, 0.11) !important;
+  border-color: rgba(244, 241, 232, 0.22) !important;
+  color: #F4F1E8 !important;
+}
+html.dark .bg-white\/14:focus {
+  background-color: #1B231A !important;
+  color: #F3F0E7 !important;
 }
 
 /* Harmonized translucent dark badges & alert surfaces */
@@ -139,6 +248,7 @@ html.dark .bg-emerald-100 {
   background-color: rgba(16, 185, 129, 0.14) !important;
   border-color: rgba(52, 211, 153, 0.28) !important;
 }
+html.dark .text-emerald-600,
 html.dark .text-emerald-700,
 html.dark .text-emerald-800 {
   color: #86EFAC !important;
@@ -147,15 +257,22 @@ html.dark .text-emerald-800 {
 html.dark .bg-amber-50,
 html.dark .bg-amber-50\/90,
 html.dark .bg-amber-50\/60,
+html.dark .bg-amber-50\/55,
 html.dark .bg-amber-50\/50,
 html.dark .bg-amber-100,
 html.dark .bg-amber-200 {
   background-color: rgba(245, 158, 11, 0.14) !important;
-  border-color: rgba(251, 191, 36, 0.3) !important;
+  border-color: rgba(251, 191, 36, 0.30) !important;
 }
+html.dark .from-amber-50 {
+  background-image: linear-gradient(135deg, rgba(180, 115, 20, 0.18), rgba(140, 75, 15, 0.12)) !important;
+  border-color: rgba(251, 191, 36, 0.34) !important;
+}
+html.dark .text-amber-600,
 html.dark .text-amber-700,
 html.dark .text-amber-800,
 html.dark .text-amber-900,
+html.dark .text-amber-900\/80,
 html.dark .text-amber-950 {
   color: #FDE68A !important;
 }
@@ -164,7 +281,7 @@ html.dark .bg-red-50,
 html.dark .bg-red-50\/40,
 html.dark .bg-red-100 {
   background-color: rgba(239, 68, 68, 0.14) !important;
-  border-color: rgba(248, 113, 113, 0.3) !important;
+  border-color: rgba(248, 113, 113, 0.30) !important;
 }
 html.dark .text-red-600,
 html.dark .text-red-700,
@@ -174,7 +291,7 @@ html.dark .text-red-800 {
 
 html.dark .bg-rose-50 {
   background-color: rgba(244, 63, 94, 0.14) !important;
-  border-color: rgba(251, 113, 133, 0.3) !important;
+  border-color: rgba(251, 113, 133, 0.30) !important;
 }
 html.dark .text-rose-600,
 html.dark .text-rose-700 {
@@ -183,6 +300,7 @@ html.dark .text-rose-700 {
 
 html.dark .bg-indigo-50,
 html.dark .bg-sky-50,
+html.dark .bg-sky-100,
 html.dark .bg-teal-50 {
   background-color: rgba(99, 102, 241, 0.14) !important;
   border-color: rgba(129, 140, 248, 0.28) !important;
@@ -196,7 +314,7 @@ html.dark .text-teal-800 {
 
 html.dark .bg-stone-50,
 html.dark .bg-stone-200 {
-  background-color: #20271F !important;
+  background-color: #20281F !important;
   color: #B4BDB0 !important;
 }
 

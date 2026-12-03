@@ -88,22 +88,22 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/hesabim" className="hover:text-gold-light transition-colors">
+                <Link href="/hesabim" prefetch={false} className="hover:text-gold-light transition-colors">
                   Hesabım & Siparişlerim
                 </Link>
               </li>
               <li>
-                <Link href="/kargo-takip" className="hover:text-gold-light transition-colors">
+                <Link href="/kargo-takip" prefetch={false} className="hover:text-gold-light transition-colors">
                   Anlık Kargo Takip
                 </Link>
               </li>
               <li>
-                <Link href="/tadik-danismani" className="hover:text-gold-light transition-colors">
+                <Link href="/tadik-danismani" prefetch={false} className="hover:text-gold-light transition-colors">
                   Hasat & Kalite Danışmanı
                 </Link>
               </li>
               <li>
-                <Link href="/odeme" className="hover:text-gold-light transition-colors">
+                <Link href="/odeme" prefetch={false} className="hover:text-gold-light transition-colors">
                   Güvenli Hızlı Ödeme
                 </Link>
               </li>

@@ -203,7 +203,7 @@ export default async function HarvestLotDetailPage({ params }: PageProps) {
 
       {/* Grove Location + Extraction Cold-Press Proof */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Ayvalık / Kazdağları Bahçe Konumu */}
+        {/* Manisa Akhisar Bahçe Konumu */}
         <section className="lg:col-span-6 bg-white rounded-3xl p-6 border border-stone-border/80 space-y-4">
           <div className="flex items-center gap-2">
             <MapPin className="w-5 h-5 text-olive" />

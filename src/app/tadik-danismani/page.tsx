@@ -126,6 +126,7 @@ export default function OliveAdvisorPage() {
         {/* Live Remaining Quota Badge */}
         <Link
           href="/hesabim"
+          prefetch={false}
           className="inline-flex items-center gap-3 px-4 py-3 rounded-2xl bg-white border border-stone-border hover:border-olive transition-colors shadow-xs shrink-0"
         >
           <div

@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "QR Kodlu Parti & Hasat İzlenebilirliği | ATA Kuzey Ege",
   description:
-    "Şişe üzerindeki parti numarası ile hasat günü, Ayvalık bahçe konumu, soğuk sıkım sıcaklığı ve PDF laboratuvar analiz raporunu sorgulayın.",
+    "Şişe üzerindeki parti numarası ile hasat günü, Manisa Akhisar bahçe konumu, soğuk sıkım sıcaklığı ve PDF laboratuvar analiz raporunu sorgulayın.",
 };
 
 export default async function HarvestLotsDirectoryPage() {
@@ -37,7 +37,7 @@ export default async function HarvestLotsDirectoryPage() {
           <p className="text-sm sm:text-base text-ivory/80 leading-relaxed">
             ATA şişe veya tenekenizin arka etiketindeki parti numarasını (ör.{" "}
             <strong className="text-gold-light">ATA-2026-E01</strong>) girerek
-            hasat gününü, Ayvalık bahçe konumunu, sıkım sıcaklığını ve akredite
+            hasat gününü, Manisa Akhisar bahçe konumunu, sıkım sıcaklığını ve akredite
             PDF laboratuvar analiz raporunu anında görüntüleyin.
           </p>
 

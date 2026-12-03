@@ -90,7 +90,7 @@ export function AdminCatalogSection({
   const openCreateForm = () => {
     setEditingId(null);
     setName("");
-    setSubtitle("Ayvalık • 0.28% Asit • Soğuk Sıkım");
+    setSubtitle("Manisa Akhisar • 0.28% Asit • Soğuk Sıkım");
     setCategory("erken-hasat");
     setBadge("2026 Yeni Hasat");
     setFeatured(false);
@@ -367,7 +367,7 @@ export function AdminCatalogSection({
                 type="text"
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
-                placeholder="Ayvalık • 0.22% Asit • Yüksek Polifenol"
+                placeholder="Manisa Akhisar • 0.22% Asit • Yüksek Polifenol"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-stone-border text-sm"
               />
             </div>
