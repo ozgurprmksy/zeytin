@@ -8,6 +8,15 @@ import {
   syncOrdersAutoShip,
 } from "@/lib/db";
 import { DAILY_QUOTA_LIMIT } from "@/lib/quota";
+import { getAllProductsFromDb } from "@/lib/catalogDb";
+import { DbCouponRow, rowToCoupon } from "@/lib/coupons";
+import {
+  CouponRecord,
+  NotificationLogItem,
+  Product,
+  ProductReview,
+  StockAlertItem,
+} from "@/types/store";
 
 export interface AdminInventoryItem {
   variantId: string;
@@ -107,6 +116,11 @@ export async function GET() {
     inventoryRes,
     invoicesRes,
     addressesRes,
+    reviewsRes,
+    couponsRes,
+    notificationsRes,
+    stockAlertsRes,
+    productsList,
   ] = await Promise.all([
     pool.query<{
       id: number;
@@ -114,6 +128,7 @@ export async function GET() {
       email: string;
       phone: string;
       role: string;
+      email_verified: boolean;
       created_at: Date;
       today_used: string;
       order_count: string;
@@ -126,6 +141,7 @@ export async function GET() {
         u.email,
         u.phone,
         u.role,
+        u.email_verified,
         u.created_at,
         COALESCE((
           SELECT COUNT(*) FROM usage_logs ul
@@ -225,6 +241,25 @@ export async function GET() {
       LIMIT 100
       `
     ),
+    pool.query(
+      `
+      SELECT r.*, p.name AS product_name, p.slug AS product_slug
+      FROM reviews r
+      LEFT JOIN products p ON p.id = r.product_id
+      ORDER BY (r.status = 'pending') DESC, r.created_at DESC
+      LIMIT 150
+      `
+    ),
+    pool.query<DbCouponRow>(
+      `SELECT * FROM coupons ORDER BY active DESC, created_at DESC`
+    ),
+    pool.query(
+      `SELECT * FROM notifications ORDER BY created_at DESC LIMIT 100`
+    ),
+    pool.query(
+      `SELECT * FROM stock_alerts ORDER BY (notified_at IS NULL) DESC, created_at DESC LIMIT 100`
+    ),
+    getAllProductsFromDb({ includeInactive: true }),
   ]);
 
   const orders = await syncOrdersAutoShip(ordersRes.rows);
@@ -375,6 +410,55 @@ export async function GET() {
     0
   );
 
+  const reviews: ProductReview[] = reviewsRes.rows.map((r) => ({
+    id: r.id,
+    productId: r.product_id,
+    productName: r.product_name ?? r.product_id,
+    productSlug: r.product_slug ?? "",
+    author: r.author,
+    city: r.city,
+    rating: Number(r.rating),
+    date: r.date_label,
+    verified: Boolean(r.verified),
+    variantLabel: r.variant_label,
+    title: r.title,
+    comment: r.comment,
+    helpfulCount: Number(r.helpful_count ?? 0),
+    status: r.status,
+    createdAt: new Date(r.created_at).toISOString(),
+  }));
+
+  const coupons: CouponRecord[] = couponsRes.rows.map(rowToCoupon);
+
+  const notifications: NotificationLogItem[] = notificationsRes.rows.map((n) => ({
+    id: Number(n.id),
+    channel: n.channel === "sms" ? "sms" : "email",
+    eventType: n.event_type,
+    recipient: n.recipient,
+    subject: n.subject,
+    body: n.body,
+    provider: n.provider,
+    status: n.status,
+    errorMessage: n.error_message,
+    createdAt: new Date(n.created_at).toISOString(),
+  }));
+
+  const stockAlerts: StockAlertItem[] = stockAlertsRes.rows.map((s) => ({
+    id: Number(s.id),
+    productId: s.product_id,
+    variantId: s.variant_id,
+    productName: s.product_name,
+    variantLabel: s.variant_label,
+    email: s.email,
+    phone: s.phone ?? "",
+    notifiedAt: s.notified_at ? new Date(s.notified_at).toISOString() : null,
+    createdAt: new Date(s.created_at).toISOString(),
+  }));
+
+  const pendingReviewsCount = reviews.filter((r) => r.status === "pending").length;
+  const activeCouponsCount = coupons.filter((c) => c.active).length;
+  const pendingStockAlertsCount = stockAlerts.filter((s) => !s.notifiedAt).length;
+
   return NextResponse.json({
     ok: true,
     stats: {
@@ -388,6 +472,11 @@ export async function GET() {
       lowStockCount: lowStockItems.length,
       totalInvoices: invoices.length,
       totalAddresses: addresses.length,
+      totalProducts: (productsList as Product[]).length,
+      pendingReviewsCount,
+      activeCouponsCount,
+      pendingStockAlertsCount,
+      notificationsCount: notifications.length,
     },
     users: usersRes.rows.map((r) => ({
       id: Number(r.id),
@@ -395,6 +484,7 @@ export async function GET() {
       email: r.email,
       phone: r.phone ?? "",
       role: r.role === "admin" ? "admin" : "user",
+      emailVerified: Boolean(r.email_verified),
       createdAt: new Date(r.created_at).toISOString(),
       todayUsed: Number(r.today_used),
       quotaLimit: DAILY_QUOTA_LIMIT,
@@ -408,5 +498,10 @@ export async function GET() {
     invoices,
     addresses,
     monthlyReport,
+    products: productsList,
+    reviews,
+    coupons,
+    notifications,
+    stockAlerts,
   });
 }

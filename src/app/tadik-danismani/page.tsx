@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { OliveOilChatbot } from "@/components/OliveOilChatbot";
+import { SmartImage } from "@/components/SmartImage";
 import { formatTRY } from "@/data/products";
 
 type UsagePurpose = "raw-breakfast" | "cooking" | "polyphenol" | "olive-pairing";
@@ -292,9 +293,11 @@ export default function OliveAdvisorPage() {
 
               {/* Recommended Product Card */}
               <div className="flex flex-col sm:flex-row gap-4 p-4 rounded-2xl bg-ivory border border-stone-border/80 items-center">
-                <img
+                <SmartImage
                   src={result.recommendedProduct.image}
                   alt={result.recommendedProduct.name}
+                  width={112}
+                  height={112}
                   className="w-28 h-28 rounded-2xl object-cover bg-cream border border-stone-border/60 shrink-0"
                 />
                 <div className="flex-1 text-center sm:text-left">

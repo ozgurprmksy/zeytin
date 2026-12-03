@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { ensureSchema, getPool } from "@/lib/db";
 import {
@@ -5,6 +6,7 @@ import {
   createSession,
   hashPassword,
 } from "@/lib/auth";
+import { getAppBaseUrl, notifyEmailVerification } from "@/lib/notifications";
 
 export async function POST(request: NextRequest) {
   try {
@@ -69,11 +71,40 @@ export async function POST(request: NextRequest) {
       email: row.email,
       phone: row.phone ?? "",
       role: row.role === "admin" ? ("admin" as const) : ("user" as const),
+      emailVerified: false,
       createdAt: new Date(row.created_at).toISOString(),
     };
 
+    // Create 24h email verification token & dispatch verification email
+    const verifyToken = crypto.randomBytes(24).toString("hex");
+    const verifyExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await pool.query(
+      `
+      INSERT INTO auth_tokens (token, user_id, type, expires_at)
+      VALUES ($1, $2, 'verify_email', $3)
+      `,
+      [verifyToken, user.id, verifyExpires]
+    );
+    const origin = request.headers.get("origin") || getAppBaseUrl();
+    const verifyUrl = `${origin.replace(/\/$/, "")}/eposta-dogrula?token=${verifyToken}`;
+    const notif = await notifyEmailVerification({
+      email: user.email,
+      fullName: user.fullName,
+      verifyUrl,
+    });
+
     const { token, expiresAt } = await createSession(user.id);
-    const response = NextResponse.json({ ok: true, user }, { status: 201 });
+    const response = NextResponse.json(
+      {
+        ok: true,
+        user,
+        verificationPreviewUrl:
+          notif.status === "simulated"
+            ? `/eposta-dogrula?token=${verifyToken}`
+            : undefined,
+      },
+      { status: 201 }
+    );
     response.cookies.set({
       ...buildSessionCookieOptions(expiresAt),
       value: token,

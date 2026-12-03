@@ -2,10 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Star, ShoppingBag, Check, ArrowUpRight } from "lucide-react";
+import { Star, ShoppingBag, Check, ArrowUpRight, Heart } from "lucide-react";
 import { Product } from "@/types/store";
 import { formatTRY } from "@/data/products";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
+import { SmartImage } from "./SmartImage";
 
 interface ProductCardProps {
   product: Product;
@@ -13,21 +15,25 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCart();
+  const { favoriteIds, toggleFavorite } = useAuth();
   const [selectedVariantId, setSelectedVariantId] = useState(
-    product.variants[0].id
+    product.variants[0]?.id ?? ""
   );
   const [justAdded, setJustAdded] = useState(false);
 
   const selectedVariant =
     product.variants.find((v) => v.id === selectedVariantId) ??
     product.variants[0];
+  const isFavorited = favoriteIds.includes(product.id);
+  const isOutOfStock = selectedVariant.stock <= 0;
 
   const handleQuickAdd = () => {
+    if (isOutOfStock) return;
     addItem({
       productId: product.id,
       slug: product.slug,
       name: product.name,
-      image: product.images[0].url,
+      image: product.images[0]?.url || "/images/early-harvest-bottle.jpg",
       variantId: selectedVariant.id,
       variantLabel: selectedVariant.label,
       price: selectedVariant.price,
@@ -44,10 +50,12 @@ export function ProductCard({ product }: ProductCardProps) {
         href={`/urun/${product.slug}`}
         className="relative block aspect-square bg-cream overflow-hidden"
       >
-        <img
-          src={product.images[0].url}
-          alt={product.images[0].alt}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+        <SmartImage
+          src={product.images[0]?.url || "/images/early-harvest-bottle.jpg"}
+          alt={product.images[0]?.alt || product.name}
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
 
         {/* Top Badges */}
@@ -60,11 +68,29 @@ export function ProductCard({ product }: ProductCardProps) {
             <span />
           )}
 
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-sm text-anthracite text-xs font-semibold shadow-xs">
-            <Star className="w-3.5 h-3.5 fill-gold text-gold" />
-            {product.rating.toFixed(1)}
-            <span className="text-muted font-normal">({product.reviewCount})</span>
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-sm text-anthracite text-xs font-semibold shadow-xs">
+              <Star className="w-3.5 h-3.5 fill-gold text-gold" />
+              {product.rating.toFixed(1)}
+              <span className="text-muted font-normal">({product.reviewCount})</span>
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleFavorite(product.id);
+              }}
+              aria-label={isFavorited ? "Favorilerden çıkar" : "Favorilere ekle"}
+              className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm transition-all shadow-xs cursor-pointer ${
+                isFavorited
+                  ? "bg-rose-500 text-white"
+                  : "bg-white/92 text-anthracite hover:text-rose-500"
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${isFavorited ? "fill-white" : ""}`} />
+            </button>
+          </div>
         </div>
 
         {/* Hover Quick View Hint */}
@@ -136,27 +162,36 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={handleQuickAdd}
-            className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0 ${
-              justAdded
-                ? "bg-sage text-white"
-                : "bg-olive text-ivory hover:bg-olive-dark shadow-xs"
-            }`}
-          >
-            {justAdded ? (
-              <>
-                <Check className="w-4 h-4" />
-                <span>Eklendi</span>
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="w-4 h-4" />
-                <span>Sepete Ekle</span>
-              </>
-            )}
-          </button>
+          {isOutOfStock ? (
+            <Link
+              href={`/urun/${product.slug}`}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition-all shrink-0"
+            >
+              <span>Stok Bildirimi</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={handleQuickAdd}
+              className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0 ${
+                justAdded
+                  ? "bg-sage text-white"
+                  : "bg-olive text-ivory hover:bg-olive-dark shadow-xs"
+              }`}
+            >
+              {justAdded ? (
+                <>
+                  <Check className="w-4 h-4" />
+                  <span>Eklendi</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Sepete Ekle</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </article>

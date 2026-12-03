@@ -20,8 +20,9 @@ import { useAuth } from "@/context/AuthContext";
 
 const NAV_LINKS = [
   { href: "/#urunler", label: "Ürünler" },
+  { href: "/parti", label: "Parti QR" },
+  { href: "/okuryazarlik-testi", label: "Bilgi Testi" },
   { href: "/tadik-danismani", label: "Hasat Danışmanı" },
-  { href: "/#hasat-hikayesi", label: "Hasat & Üretim" },
   { href: "/kargo-takip", label: "Kargo Takip" },
 ];
 

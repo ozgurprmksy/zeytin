@@ -27,6 +27,9 @@ export interface ProductImage {
 
 export interface ProductReview {
   id: string;
+  productId?: string;
+  productName?: string;
+  productSlug?: string;
   author: string;
   city: string;
   rating: number;
@@ -37,6 +40,61 @@ export interface ProductReview {
   comment: string;
   helpfulCount: number;
   photos?: string[];
+  status?: "pending" | "approved" | "rejected";
+  createdAt?: string;
+}
+
+export interface CouponRecord {
+  code: string;
+  description: string;
+  discountType: "percent" | "fixed";
+  discountValue: number;
+  minOrderAmount: number;
+  maxUses: number | null;
+  usedCount: number;
+  startsAt: string | null;
+  expiresAt: string | null;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface NotificationLogItem {
+  id: number;
+  channel: "email" | "sms";
+  eventType: string;
+  recipient: string;
+  subject: string;
+  body: string;
+  provider: string;
+  status: "sent" | "simulated" | "failed";
+  errorMessage?: string | null;
+  createdAt: string;
+}
+
+export interface StockAlertItem {
+  id: number;
+  productId: string;
+  variantId: string;
+  productName: string;
+  variantLabel: string;
+  email: string;
+  phone: string;
+  notifiedAt: string | null;
+  createdAt: string;
+}
+
+export interface UserAddress {
+  id: number;
+  userId: number | null;
+  customerName: string;
+  email: string;
+  phone: string;
+  title: string;
+  city: string;
+  district: string;
+  fullAddress: string;
+  isDefault: boolean;
+  createdAt: string;
 }
 
 export interface ProductSpecs {
@@ -59,6 +117,7 @@ export interface Product {
   categoryLabel: string;
   badge?: string;
   featured?: boolean;
+  active?: boolean;
   rating: number;
   reviewCount: number;
   shortDescription: string;

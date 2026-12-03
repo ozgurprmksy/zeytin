@@ -10,8 +10,10 @@ import {
   MessageSquarePlus,
 } from "lucide-react";
 import { ProductReview, ProductVariant } from "@/types/store";
+import { SmartImage } from "./SmartImage";
 
 interface ProductReviewsProps {
+  productSlug: string;
   initialReviews: ProductReview[];
   variants: ProductVariant[];
   baseRating: number;
@@ -22,6 +24,7 @@ type ReviewFilter = "all" | "photos" | "5" | "4";
 type ReviewSort = "recent" | "helpful";
 
 export function ProductReviews({
+  productSlug,
   initialReviews,
   variants,
   baseRating,
@@ -41,7 +44,9 @@ export function ProductReviews({
   const [variantLabel, setVariantLabel] = useState(variants[0]?.label ?? "");
   const [title, setTitle] = useState("");
   const [comment, setComment] = useState("");
-  const [submittedNotice, setSubmittedNotice] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const filteredReviews = useMemo(() => {
     const list = reviews.filter((r) => {
@@ -63,6 +68,7 @@ export function ProductReviews({
 
   const toggleHelpful = (id: string) => {
     const alreadyLiked = likedIds.includes(id);
+    const delta = alreadyLiked ? -1 : 1;
     setLikedIds((prev) =>
       alreadyLiked ? prev.filter((x) => x !== id) : [...prev, id]
     );
@@ -71,39 +77,64 @@ export function ProductReviews({
         r.id === id
           ? {
               ...r,
-              helpfulCount: r.helpfulCount + (alreadyLiked ? -1 : 1),
+              helpfulCount: Math.max(0, r.helpfulCount + delta),
             }
           : r
       )
     );
+    fetch(`/api/products/${productSlug}/reviews`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reviewId: id, delta }),
+    }).catch(() => {});
   };
 
-  const handleAddReview = (e: React.FormEvent) => {
+  const handleAddReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!author.trim() || !comment.trim()) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    setSubmittedNotice(null);
 
-    const newReview: ProductReview = {
-      id: `rev-user-${Date.now()}`,
-      author: author.trim(),
-      city: city.trim() || "Türkiye",
-      rating,
-      date: "Bugün",
-      verified: true,
-      variantLabel,
-      title: title.trim() || "Müşteri Değerlendirmesi",
-      comment: comment.trim(),
-      helpfulCount: 1,
-    };
+    try {
+      const res = await fetch(`/api/products/${productSlug}/reviews`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          author: author.trim(),
+          city: city.trim() || "Türkiye",
+          rating,
+          variantLabel,
+          title: title.trim() || "Müşteri Değerlendirmesi",
+          comment: comment.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setSubmitError(data.error || "Yorum gönderilemedi.");
+        return;
+      }
 
-    setReviews((prev) => [newReview, ...prev]);
-    setAuthor("");
-    setCity("");
-    setTitle("");
-    setComment("");
-    setRating(5);
-    setShowForm(false);
-    setSubmittedNotice(true);
-    setTimeout(() => setSubmittedNotice(false), 4000);
+      if (data.status === "approved" && data.review) {
+        setReviews((prev) => [data.review, ...prev]);
+      }
+
+      setAuthor("");
+      setCity("");
+      setTitle("");
+      setComment("");
+      setRating(5);
+      setShowForm(false);
+      setSubmittedNotice(
+        data.message ||
+          "Değerlendirmeniz alındı! Yönetici onayının ardından yayınlanacaktır."
+      );
+      setTimeout(() => setSubmittedNotice(null), 6500);
+    } catch {
+      setSubmitError("Sunucuya bağlanılamadı.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Visual histogram distribution tailored to high-trust boutique scores
@@ -140,7 +171,13 @@ export function ProductReviews({
       {submittedNotice && (
         <div className="mb-6 px-4 py-3 rounded-2xl bg-sage-soft border border-olive/20 text-olive text-sm font-medium flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
-          Değerlendirmeniz teşekkürlerimizle yayınlandı!
+          <span>{submittedNotice}</span>
+        </div>
+      )}
+
+      {submitError && (
+        <div className="mb-6 px-4 py-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">
+          {submitError}
         </div>
       )}
 
@@ -293,12 +330,16 @@ export function ProductReviews({
             />
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[11px] text-muted">
+              Yorumlarınız veritabanına kaydedilir ve yönetici onayının ardından yayınlanır.
+            </span>
             <button
               type="submit"
-              className="px-6 py-2.5 rounded-full bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark transition-colors cursor-pointer"
+              disabled={submitting}
+              className="px-6 py-2.5 rounded-full bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark transition-colors cursor-pointer disabled:opacity-60"
             >
-              Yorumu Yayınla
+              {submitting ? "Gönderiliyor..." : "Değerlendirmeyi Gönder"}
             </button>
           </div>
         </form>
@@ -419,9 +460,11 @@ export function ProductReviews({
                         className="w-20 h-20 rounded-2xl overflow-hidden border border-stone-border hover:border-olive transition-all cursor-pointer bg-cream"
                         aria-label="Müşteri fotoğrafını büyüt"
                       >
-                        <img
+                        <SmartImage
                           src={photoUrl}
                           alt={`${review.author} müşteri fotoğrafı`}
+                          width={80}
+                          height={80}
                           className="w-full h-full object-cover hover:scale-105 transition-transform"
                         />
                       </button>
@@ -463,10 +506,12 @@ export function ProductReviews({
           >
             <X className="w-5 h-5" />
           </button>
-          <img
+          <SmartImage
             src={activePhoto}
             alt="Müşteri yorumu fotoğrafı"
-            className="max-h-[82vh] max-w-full rounded-2xl shadow-2xl object-contain"
+            width={1000}
+            height={1000}
+            className="max-h-[82vh] max-w-full w-auto rounded-2xl shadow-2xl object-contain"
             onClick={(e) => e.stopPropagation()}
           />
         </div>

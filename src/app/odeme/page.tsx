@@ -16,6 +16,7 @@ import {
   Sparkles,
   UserCheck,
   Tag,
+  MapPin,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
@@ -25,7 +26,8 @@ import {
   TURKEY_PROVINCES,
 } from "@/data/turkeyLocations";
 import { calculateBusLogistics } from "@/lib/logistics";
-import { OrderRecord } from "@/types/store";
+import { SmartImage } from "@/components/SmartImage";
+import { OrderRecord, UserAddress } from "@/types/store";
 
 type PaymentMethod = "card" | "wallet" | "cod";
 
@@ -97,6 +99,7 @@ export default function CheckoutPage() {
     shippingFee,
     total,
     promoCode,
+    appliedCoupon,
     applyPromoCode,
     removePromoCode,
     clearCart,
@@ -107,10 +110,12 @@ export default function CheckoutPage() {
   const router = useRouter();
   const { user, loading: authLoading, refreshUser } = useAuth();
 
-  // Member info state
+  // Member info & saved addresses state
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [savedAddresses, setSavedAddresses] = useState<UserAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -123,6 +128,14 @@ export default function CheckoutPage() {
       setFullName((prev) => prev || user.fullName);
       setEmail((prev) => prev || user.email);
       setPhone((prev) => prev || user.phone);
+      fetch(`/api/users/${user.id}/addresses`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.ok && Array.isArray(d.addresses)) {
+            setSavedAddresses(d.addresses);
+          }
+        })
+        .catch(() => {});
     }
   }, [user]);
   const [city, setCity] = useState("İstanbul");
@@ -140,6 +153,22 @@ export default function CheckoutPage() {
     setCity(nextProvince);
     const nextDistricts = getDistrictsByProvince(nextProvince);
     setDistrict(nextDistricts[0] ?? "");
+  };
+
+  const applySavedAddress = (addr: UserAddress) => {
+    setSelectedAddressId(addr.id);
+    if (addr.customerName) setFullName(addr.customerName);
+    if (addr.phone) setPhone(addr.phone);
+    const matchedProvince =
+      TURKEY_PROVINCES.find(
+        (p) => p.toLowerCase() === addr.city.toLowerCase()
+      ) ?? addr.city;
+    setCity(matchedProvince);
+    const dists = getDistrictsByProvince(matchedProvince);
+    setDistrict(
+      dists.includes(addr.district) ? addr.district : dists[0] ?? addr.district
+    );
+    setAddress(addr.fullAddress);
   };
 
   // Payment state
@@ -254,6 +283,8 @@ export default function CheckoutPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           order,
+          couponCode: promoCode,
+          discountAmount,
           shippingAddress: {
             city: city.trim() || "İstanbul",
             district: district.trim() || "Merkez",
@@ -342,10 +373,10 @@ export default function CheckoutPage() {
     setIsSubmitting(false);
   };
 
-  const handlePromo = (e: React.FormEvent) => {
+  const handlePromo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!promoInput.trim()) return;
-    const res = applyPromoCode(promoInput);
+    const res = await applyPromoCode(promoInput);
     setPromoMsg(res.message);
     if (res.ok) setPromoInput("");
   };
@@ -543,6 +574,60 @@ export default function CheckoutPage() {
                   </span>
                 )}
               </div>
+
+              {/* Quick-Select Saved Addresses from Customer Address Book */}
+              {savedAddresses.length > 0 && (
+                <div className="space-y-2 pb-2 border-b border-stone-border/60">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-olive">
+                      <MapPin className="w-3.5 h-3.5 text-gold" />
+                      Kayıtlı Adreslerimden Seç
+                    </span>
+                    {user && (
+                      <Link
+                        href={`/panel/${user.id}#adres-defterim`}
+                        className="text-[11px] text-muted hover:text-olive underline"
+                      >
+                        Adresleri Yönet
+                      </Link>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {savedAddresses.slice(0, 4).map((addr) => {
+                      const active = selectedAddressId === addr.id;
+                      return (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          onClick={() => applySavedAddress(addr)}
+                          className={`text-left p-3 rounded-2xl border transition-all cursor-pointer ${
+                            active
+                              ? "border-olive bg-sage-soft/55"
+                              : "border-stone-border bg-ivory hover:border-olive/50"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-anthracite">
+                              {addr.title}
+                            </span>
+                            {addr.isDefault && (
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-olive/10 text-olive font-semibold">
+                                Varsayılan
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-muted mt-0.5">
+                            {addr.district} / {addr.city}
+                          </div>
+                          <div className="text-[11px] text-anthracite/80 line-clamp-1 mt-0.5">
+                            {addr.fullAddress}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -904,9 +989,11 @@ export default function CheckoutPage() {
                   className="flex items-center gap-3 pb-3 border-b border-stone-border/50 last:border-b-0 last:pb-0"
                 >
                   <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-cream shrink-0 border border-stone-border/60">
-                    <img
+                    <SmartImage
                       src={item.image}
                       alt={item.name}
+                      width={56}
+                      height={56}
                       className="w-full h-full object-cover"
                     />
                     <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-olive text-ivory text-[10px] font-bold flex items-center justify-center">
@@ -934,7 +1021,11 @@ export default function CheckoutPage() {
                 <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gold-light border border-gold/30 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-olive">
                     <Tag className="w-3.5 h-3.5 text-gold" />
-                    {promoCode} (-%10 aktif)
+                    {promoCode} (
+                    {appliedCoupon?.discountType === "fixed"
+                      ? `-${formatTRY(appliedCoupon.discountValue)}`
+                      : `-%${appliedCoupon?.discountValue ?? 10}`}{" "}
+                    aktif)
                   </span>
                   <button
                     type="button"

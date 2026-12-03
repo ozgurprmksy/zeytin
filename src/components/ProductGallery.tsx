@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ZoomIn, ZoomOut, Maximize2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { ProductImage } from "@/types/store";
+import { SmartImage } from "./SmartImage";
 
 interface ProductGalleryProps {
   images: ProductImage[];
@@ -48,10 +49,13 @@ export function ProductGallery({ images, badge }: ProductGalleryProps) {
           onMouseMove={handleMouseMove}
           onClick={() => setIsZoomed((z) => !z)}
         >
-          <img
+          <SmartImage
             src={current.url}
             alt={current.alt}
-            className="w-full h-full object-cover transition-transform duration-200 ease-out"
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover transition-transform duration-200 ease-out"
             style={{
               transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
               transform: isZoomed ? "scale(2.15)" : "scale(1)",
@@ -119,10 +123,12 @@ export function ProductGallery({ images, badge }: ProductGalleryProps) {
                 }`}
                 aria-label={`Görsel ${index + 1}`}
               >
-                <img
+                <SmartImage
                   src={img.url}
                   alt={img.alt}
-                  className="w-full h-full object-cover"
+                  fill
+                  sizes="120px"
+                  className="object-cover"
                 />
               </button>
             );
@@ -179,9 +185,11 @@ export function ProductGallery({ images, badge }: ProductGalleryProps) {
             className="max-w-3xl w-full flex flex-col items-center gap-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
+            <SmartImage
               src={current.url}
               alt={current.alt}
+              width={1000}
+              height={1000}
               className="max-h-[78vh] w-auto rounded-2xl object-contain shadow-2xl"
             />
             <p className="text-sm text-ivory/90 text-center">

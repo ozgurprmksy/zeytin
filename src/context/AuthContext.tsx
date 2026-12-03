@@ -16,6 +16,7 @@ export interface ClientUser {
   email: string;
   phone: string;
   role: "user" | "admin";
+  emailVerified?: boolean;
   createdAt: string;
 }
 
@@ -25,6 +26,7 @@ interface AuthContextValue {
   user: ClientUser | null;
   userOrders: OrderRecord[];
   quota: UserQuotaStatus | null;
+  favoriteIds: string[];
   loading: boolean;
   isAuthModalOpen: boolean;
   authModalTab: AuthTab;
@@ -32,6 +34,7 @@ interface AuthContextValue {
   closeAuthModal: () => void;
   setAuthModalTab: (tab: AuthTab) => void;
   refreshUser: () => Promise<void>;
+  toggleFavorite: (productId: string) => Promise<{ ok: boolean; favorited?: boolean; requiresAuth?: boolean }>;
   logout: () => Promise<void>;
 }
 
@@ -41,6 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<ClientUser | null>(null);
   const [userOrders, setUserOrders] = useState<OrderRecord[]>([]);
   const [quota, setQuota] = useState<UserQuotaStatus | null>(null);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<AuthTab>("login");
@@ -53,6 +57,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(data.user ?? null);
         setUserOrders(Array.isArray(data.orders) ? data.orders : []);
         setQuota(data.quota ?? null);
+        if (data.user) {
+          const favRes = await fetch("/api/favorites", { cache: "no-store" });
+          if (favRes.ok) {
+            const favData = await favRes.json();
+            setFavoriteIds(Array.isArray(favData.favoriteIds) ? favData.favoriteIds : []);
+          }
+        } else {
+          setFavoriteIds([]);
+        }
       }
     } catch {
       // Keep current state on network hiccup
@@ -60,6 +73,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     }
   }, []);
+
+  const toggleFavorite = useCallback(
+    async (productId: string) => {
+      if (!user) {
+        setAuthModalTab("login");
+        setIsAuthModalOpen(true);
+        return { ok: false, requiresAuth: true };
+      }
+      try {
+        const res = await fetch("/api/favorites", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productId }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          setFavoriteIds(Array.isArray(data.favoriteIds) ? data.favoriteIds : []);
+          return { ok: true, favorited: Boolean(data.favorited) };
+        }
+        return { ok: false };
+      } catch {
+        return { ok: false };
+      }
+    },
+    [user]
+  );
 
   useEffect(() => {
     refreshUser();
@@ -79,6 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setUserOrders([]);
       setQuota(null);
+      setFavoriteIds([]);
     }
   };
 
@@ -88,6 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         userOrders,
         quota,
+        favoriteIds,
         loading,
         isAuthModalOpen,
         authModalTab,
@@ -95,6 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         closeAuthModal,
         setAuthModalTab,
         refreshUser,
+        toggleFavorite,
         logout,
       }}
     >

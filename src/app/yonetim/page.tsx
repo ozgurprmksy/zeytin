@@ -35,6 +35,9 @@ import {
   Clock,
   Truck,
   X,
+  ShoppingBag,
+  Tag,
+  Bell,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatTRY } from "@/data/products";
@@ -43,7 +46,15 @@ import {
   TURKEY_PROVINCES,
 } from "@/data/turkeyLocations";
 import { formatMinutesTr } from "@/lib/logistics";
-import { OrderRecord, ShipmentStage } from "@/types/store";
+import {
+  CouponRecord,
+  NotificationLogItem,
+  OrderRecord,
+  Product,
+  ProductReview,
+  ShipmentStage,
+  StockAlertItem,
+} from "@/types/store";
 import type {
   AdminAddressItem,
   AdminInventoryItem,
@@ -53,6 +64,9 @@ import type {
 } from "@/app/api/admin/overview/route";
 import { AdminInventorySection } from "@/components/admin/AdminInventorySection";
 import { InvoicePreviewModal } from "@/components/admin/InvoicePreviewModal";
+import { AdminCatalogSection } from "@/components/admin/AdminCatalogSection";
+import { AdminCouponsSection } from "@/components/admin/AdminCouponsSection";
+import { AdminNotificationsSection } from "@/components/admin/AdminNotificationsSection";
 
 interface AdminUserRow {
   id: number;
@@ -79,6 +93,11 @@ interface AdminOverviewData {
     lowStockCount: number;
     totalInvoices: number;
     totalAddresses: number;
+    totalProducts?: number;
+    pendingReviewsCount?: number;
+    activeCouponsCount?: number;
+    pendingStockAlertsCount?: number;
+    notificationsCount?: number;
   };
   users: AdminUserRow[];
   orders: OrderRecord[];
@@ -88,12 +107,20 @@ interface AdminOverviewData {
   invoices: AdminInvoiceItem[];
   addresses: AdminAddressItem[];
   monthlyReport: MonthlyReportRow[];
+  products: Product[];
+  reviews: ProductReview[];
+  coupons: CouponRecord[];
+  notifications: NotificationLogItem[];
+  stockAlerts: StockAlertItem[];
 }
 
 type AdminTab =
   | "reports"
+  | "catalog"
   | "inventory"
   | "orders"
+  | "coupons"
+  | "notifications"
   | "invoices"
   | "users"
   | "addresses";
@@ -208,6 +235,11 @@ export default function AdminDashboardPage() {
             invoices: json.invoices,
             addresses: json.addresses,
             monthlyReport: json.monthlyReport,
+            products: Array.isArray(json.products) ? json.products : [],
+            reviews: Array.isArray(json.reviews) ? json.reviews : [],
+            coupons: Array.isArray(json.coupons) ? json.coupons : [],
+            notifications: Array.isArray(json.notifications) ? json.notifications : [],
+            stockAlerts: Array.isArray(json.stockAlerts) ? json.stockAlerts : [],
           });
           setLastUpdated(
             new Intl.DateTimeFormat("tr-TR", {
@@ -621,6 +653,11 @@ export default function AdminDashboardPage() {
     invoices,
     addresses,
     monthlyReport,
+    products,
+    reviews,
+    coupons,
+    notifications,
+    stockAlerts,
   } = data;
 
   const maxChartValue = Math.max(
@@ -694,6 +731,17 @@ export default function AdminDashboardPage() {
       icon: BarChart3,
     },
     {
+      id: "catalog",
+      label: "Ürünler & Yorumlar",
+      desc: "Dinamik katalog, görsel & onay",
+      icon: ShoppingBag,
+      badge:
+        (stats.pendingReviewsCount ?? 0) > 0
+          ? `${stats.pendingReviewsCount} yorum`
+          : products.length,
+      alert: (stats.pendingReviewsCount ?? 0) > 0,
+    },
+    {
       id: "inventory",
       label: "Stok & Kritik Uyarılar",
       desc: "Canlı adet ve eşik yönetimi",
@@ -707,6 +755,20 @@ export default function AdminDashboardPage() {
       desc: "Kargo aşamaları ve takip",
       icon: Package,
       badge: stats.totalOrders,
+    },
+    {
+      id: "coupons",
+      label: "Kuponlar & Stok Alarmı",
+      desc: "Kampanya kodları & bekleme listesi",
+      icon: Tag,
+      badge: coupons.length,
+    },
+    {
+      id: "notifications",
+      label: "E-Posta & SMS Bildirim",
+      desc: "Resend & Netgsm canlı loglar",
+      icon: Bell,
+      badge: notifications.length,
     },
     {
       id: "invoices",
@@ -2053,6 +2115,28 @@ export default function AdminDashboardPage() {
                 </table>
               </div>
             </section>
+          )}
+
+          {activeTab === "catalog" && (
+            <AdminCatalogSection
+              products={products}
+              reviews={reviews}
+              onRefresh={() => loadOverview(true)}
+              onToast={showToast}
+            />
+          )}
+
+          {activeTab === "coupons" && (
+            <AdminCouponsSection
+              coupons={coupons}
+              stockAlerts={stockAlerts}
+              onRefresh={() => loadOverview(true)}
+              onToast={showToast}
+            />
+          )}
+
+          {activeTab === "notifications" && (
+            <AdminNotificationsSection notifications={notifications} />
           )}
 
           {/* TAB 6: ADDRESSES */}

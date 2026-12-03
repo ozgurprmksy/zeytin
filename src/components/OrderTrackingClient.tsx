@@ -21,6 +21,7 @@ import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { findOrderByQuery } from "@/data/orders";
 import { formatTRY } from "@/data/products";
+import { SmartImage } from "./SmartImage";
 import { formatMinutesTr, formatTrDateTime } from "@/lib/logistics";
 import { OrderRecord, ShipmentStage } from "@/types/store";
 
@@ -484,9 +485,11 @@ export function OrderTrackingClient() {
                       key={i}
                       className="flex items-center gap-3 pb-3 border-b border-stone-border/50 last:border-b-0 last:pb-0"
                     >
-                      <img
+                      <SmartImage
                         src={item.image}
                         alt={item.name}
+                        width={48}
+                        height={48}
                         className="w-12 h-12 rounded-xl object-cover bg-cream border border-stone-border/60 shrink-0"
                       />
                       <div className="flex-1 min-w-0">

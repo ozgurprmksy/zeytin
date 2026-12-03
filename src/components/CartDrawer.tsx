@@ -19,6 +19,7 @@ import {
   useCart,
 } from "@/context/CartContext";
 import { formatTRY } from "@/data/products";
+import { SmartImage } from "./SmartImage";
 
 export function CartDrawer() {
   const {
@@ -32,11 +33,13 @@ export function CartDrawer() {
     shippingFee,
     total,
     promoCode,
+    appliedCoupon,
     applyPromoCode,
     removePromoCode,
   } = useCart();
 
   const [codeInput, setCodeInput] = useState("");
+  const [applyingPromo, setApplyingPromo] = useState(false);
   const [promoFeedback, setPromoFeedback] = useState<{
     ok: boolean;
     message: string;
@@ -62,12 +65,17 @@ export function CartDrawer() {
     Math.round((afterDiscount / FREE_SHIPPING_THRESHOLD) * 100)
   );
 
-  const handlePromoSubmit = (e: React.FormEvent) => {
+  const handlePromoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!codeInput.trim()) return;
-    const res = applyPromoCode(codeInput);
-    setPromoFeedback(res);
-    if (res.ok) setCodeInput("");
+    setApplyingPromo(true);
+    try {
+      const res = await applyPromoCode(codeInput);
+      setPromoFeedback(res);
+      if (res.ok) setCodeInput("");
+    } finally {
+      setApplyingPromo(false);
+    }
   };
 
   return (
@@ -166,9 +174,11 @@ export function CartDrawer() {
                       onClick={closeDrawer}
                       className="w-20 h-20 rounded-xl overflow-hidden bg-cream shrink-0 border border-stone-border/50"
                     >
-                      <img
+                      <SmartImage
                         src={item.image}
                         alt={item.name}
+                        width={80}
+                        height={80}
                         className="w-full h-full object-cover"
                       />
                     </Link>
@@ -245,7 +255,11 @@ export function CartDrawer() {
                   <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gold-light border border-gold/30 text-xs">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-olive">
                       <Tag className="w-3.5 h-3.5 text-gold" />
-                      {promoCode} (-%10 indirim aktif)
+                      {promoCode} (
+                      {appliedCoupon?.discountType === "fixed"
+                        ? `-${formatTRY(appliedCoupon.discountValue)}`
+                        : `-%${appliedCoupon?.discountValue ?? 10}`}{" "}
+                      aktif)
                     </span>
                     <button
                       type="button"
@@ -269,9 +283,10 @@ export function CartDrawer() {
                     />
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl bg-cream text-olive text-xs font-semibold hover:bg-stone-border/70 transition-colors cursor-pointer"
+                      disabled={applyingPromo}
+                      className="px-4 py-2 rounded-xl bg-cream text-olive text-xs font-semibold hover:bg-stone-border/70 transition-colors cursor-pointer disabled:opacity-60"
                     >
-                      Uygula
+                      {applyingPromo ? "..." : "Uygula"}
                     </button>
                   </form>
                 )}

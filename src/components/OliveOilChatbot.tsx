@@ -9,8 +9,12 @@ import {
   AlertTriangle,
   Gauge,
   MessageCircle,
+  Camera,
+  X,
+  UtensilsCrossed,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { SmartImage } from "./SmartImage";
 import type { ChatMessageDto } from "@/app/api/chat/route";
 
 interface OliveOilChatbotProps {
@@ -63,8 +67,16 @@ export function OliveOilChatbot({
   const [geminiEnabled, setGeminiEnabled] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [followUps, setFollowUps] = useState<string[]>(DEFAULT_PROMPTS);
+  const [purchasedProducts, setPurchasedProducts] = useState<string[]>([]);
+  const [attachedImage, setAttachedImage] = useState<{
+    previewUrl: string;
+    base64: string;
+    mimeType: string;
+    name: string;
+  } | null>(null);
 
   const listRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -80,6 +92,9 @@ export function OliveOilChatbot({
           }
           if (typeof data.geminiEnabled === "boolean") {
             setGeminiEnabled(data.geminiEnabled);
+          }
+          if (Array.isArray(data.purchasedProductNames)) {
+            setPurchasedProducts(data.purchasedProductNames);
           }
         }
       } catch {
@@ -100,21 +115,56 @@ export function OliveOilChatbot({
     }
   }, [messages, sending]);
 
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Lütfen JPG, PNG veya WebP formatında bir etiket fotoğrafı seçin.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setError("Etiket fotoğrafı en fazla 4 MB olabilir.");
+      return;
+    }
+    setError(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result ?? "");
+      const commaIdx = result.indexOf(",");
+      if (commaIdx > -1) {
+        setAttachedImage({
+          previewUrl: result,
+          base64: result.slice(commaIdx + 1),
+          mimeType: file.type,
+          name: file.name,
+        });
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
   const sendQuestion = async (rawText: string) => {
     const trimmed = rawText.trim();
-    if (!trimmed || sending || readOnly) return;
+    if ((!trimmed && !attachedImage) || sending || readOnly) return;
 
+    const imgToSend = attachedImage;
     setError(null);
     setSending(true);
     setInput("");
+    setAttachedImage(null);
 
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: trimmed,
+          message:
+            trimmed ||
+            "Bu zeytinyağı etiketini asit, üretim tekniği, ambalaj ve saklama açısından değerlendirir misin?",
           targetUserId,
+          imageBase64: imgToSend?.base64,
+          imageMimeType: imgToSend?.mimeType,
         }),
       });
       const data = await res.json();
@@ -216,6 +266,34 @@ export function OliveOilChatbot({
         </div>
       </div>
 
+      {/* Order-Based Personalization Banner */}
+      {purchasedProducts.length > 0 && !readOnly && (
+        <div className="px-5 py-2.5 bg-gold-light/60 border-b border-gold/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 text-anthracite font-medium">
+            <UtensilsCrossed className="w-3.5 h-3.5 text-olive shrink-0" />
+            <span>
+              Sipariş geçmişiniz tanındı:{" "}
+              <strong className="text-olive">
+                {purchasedProducts.slice(0, 2).join(", ")}
+                {purchasedProducts.length > 2 ? ` +${purchasedProducts.length - 2}` : ""}
+              </strong>
+            </span>
+          </span>
+          <button
+            type="button"
+            disabled={sending || remaining === 0}
+            onClick={() =>
+              sendQuestion(
+                "Daha önce satın aldığım ATA ürünlerine özel kullanım önerileri ve 2 pratik Ege tarifi verir misin?"
+              )
+            }
+            className="px-3 py-1 rounded-full bg-olive text-ivory text-[11px] font-semibold hover:bg-olive-dark cursor-pointer disabled:opacity-50"
+          >
+            Siparişime Özel Ege Tarifi Al
+          </button>
+        </div>
+      )}
+
       {/* Messages Area */}
       <div
         ref={listRef}
@@ -310,32 +388,87 @@ export function OliveOilChatbot({
         </div>
       )}
 
-      {/* Input Bar */}
+      {/* Input Bar with Multimodal Label Photo Upload */}
       {!readOnly ? (
         <form
           onSubmit={handleSubmit}
-          className="p-4 bg-white border-t border-stone-border/70 flex items-center gap-2.5"
+          className="p-4 bg-white border-t border-stone-border/70 space-y-2.5"
         >
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            disabled={sending || remaining === 0}
-            placeholder={
-              remaining === 0
-                ? "Günlük kotanız doldu (gece yarısı yenilenir)..."
-                : "Örn: Orijinal zeytinyağı kaç derecede sıkılır?"
-            }
-            className="flex-1 px-4 py-3 rounded-2xl bg-ivory border border-stone-border text-sm text-anthracite placeholder:text-muted focus:outline-none focus:border-olive focus:bg-white disabled:opacity-60"
-          />
-          <button
-            type="submit"
-            disabled={sending || !input.trim() || remaining === 0}
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-2xl bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-          >
-            <Send className="w-4 h-4" />
-            <span className="hidden sm:inline">Sor</span>
-          </button>
+          {attachedImage && (
+            <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-2xl bg-sage-soft/65 border border-olive/20">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <SmartImage
+                  src={attachedImage.previewUrl}
+                  alt="Etiket önizleme"
+                  width={44}
+                  height={44}
+                  className="w-11 h-11 rounded-xl object-cover border border-stone-border shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-olive truncate">
+                    Etiket Fotoğrafı Hazır: {attachedImage.name}
+                  </div>
+                  <div className="text-[11px] text-muted">
+                    Gemini Vision asitlik, üretim ve saklama açısından değerlendirecek.
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAttachedImage(null)}
+                className="p-1.5 rounded-full text-muted hover:text-red-700 hover:bg-white cursor-pointer"
+                aria-label="Fotoğrafı kaldır"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleImageSelect}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={sending || remaining === 0}
+              onClick={() => fileInputRef.current?.click()}
+              title="Zeytinyağı etiketi fotoğrafı yükle (Gemini Vision)"
+              aria-label="Etiket fotoğrafı yükle"
+              className="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-2xl bg-cream border border-stone-border text-olive text-xs font-semibold hover:border-olive transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+            >
+              <Camera className="w-4 h-4 text-gold" />
+              <span className="hidden sm:inline">Etiket Tara</span>
+            </button>
+
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              disabled={sending || remaining === 0}
+              placeholder={
+                remaining === 0
+                  ? "Günlük kotanız doldu (gece yarısı yenilenir)..."
+                  : attachedImage
+                  ? "Etiket hakkında ek sorunuz (opsiyonel)..."
+                  : "Soru sorun veya şişe etiketi fotoğrafı yükleyin..."
+              }
+              className="flex-1 px-4 py-3 rounded-2xl bg-ivory border border-stone-border text-sm text-anthracite placeholder:text-muted focus:outline-none focus:border-olive focus:bg-white disabled:opacity-60"
+            />
+            <button
+              type="submit"
+              disabled={sending || (!input.trim() && !attachedImage) || remaining === 0}
+              className="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-2xl bg-olive text-ivory text-sm font-semibold hover:bg-olive-dark transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+            >
+              <Send className="w-4 h-4" />
+              <span className="hidden sm:inline">
+                {attachedImage ? "Analiz Et" : "Sor"}
+              </span>
+            </button>
+          </div>
         </form>
       ) : (
         <div className="px-4 py-3 bg-cream/60 border-t border-stone-border text-xs text-muted text-center">

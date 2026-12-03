@@ -13,27 +13,56 @@ import {
 } from "lucide-react";
 import { ProductShowcase } from "@/components/ProductShowcase";
 import { QuickTrackBanner } from "@/components/QuickTrackBanner";
-import { PRODUCTS } from "@/data/products";
+import { SmartImage } from "@/components/SmartImage";
+import { getAllProductsFromDb } from "@/lib/catalogDb";
+import { getAppBaseUrl } from "@/lib/notifications";
 
-const FEATURED_REVIEWS = PRODUCTS.flatMap((p) =>
-  p.reviews.slice(0, 1).map((r) => ({
-    ...r,
-    productName: p.name,
-    productSlug: p.slug,
-  }))
-).slice(0, 3);
+export const dynamic = "force-dynamic";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const products = await getAllProductsFromDb({ includeInactive: false });
+  const baseUrl = getAppBaseUrl();
+  const orgJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "ATA Kuzey Ege",
+    url: baseUrl,
+    logo: `${baseUrl}/images/early-harvest-bottle.jpg`,
+    description:
+      "Ayvalık ve Kazdağları bahçelerinden 22°C soğuk sıkım natürel sızma zeytinyağı ve doğal fermente zeytin üreticisi.",
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Ayvalık",
+      addressRegion: "Balıkesir",
+      addressCountry: "TR",
+    },
+  };
+  const featuredReviews = products
+    .flatMap((p) =>
+      p.reviews.slice(0, 1).map((r) => ({
+        ...r,
+        productName: p.name,
+        productSlug: p.slug,
+      }))
+    )
+    .slice(0, 3);
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+      />
       {/* HERO SECTION */}
       <section className="relative overflow-hidden border-b border-stone-border/70">
         {/* Background Editorial Photography */}
         <div className="absolute inset-0">
-          <img
+          <SmartImage
             src="/images/hero-olive-oil.jpg"
             alt="Kuzey Ege erken hasat soğuk sıkım natürel sızma zeytinyağı"
-            className="w-full h-full object-cover object-right sm:object-center"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-right sm:object-center"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-ivory via-ivory/92 sm:via-ivory/82 to-ivory/25" />
           <div className="absolute inset-0 bg-gradient-to-t from-ivory/85 via-transparent to-transparent sm:hidden" />
@@ -152,7 +181,7 @@ export default function HomePage() {
       </section>
 
       {/* FILTERABLE PRODUCT SHOWCASE */}
-      <ProductShowcase />
+      <ProductShowcase products={products} />
 
       {/* ARTISANAL HARVEST STORY & LAB REPORT */}
       <section
@@ -164,10 +193,12 @@ export default function HomePage() {
             {/* Editorial Grove Image */}
             <div className="lg:col-span-6 space-y-4">
               <div className="relative rounded-3xl overflow-hidden border border-stone-border shadow-md aspect-[16/11]">
-                <img
+                <SmartImage
                   src="/images/harvest-grove.jpg"
                   alt="Ayvalık ve Kazdağları eteklerinde elle zeytin hasadı"
-                  className="w-full h-full object-cover"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
                 />
                 <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-ivory/95 backdrop-blur-sm px-4 py-3 rounded-2xl border border-stone-border shadow-sm">
                   <div className="text-[11px] uppercase tracking-[0.16em] text-gold font-semibold">
@@ -283,7 +314,7 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {FEATURED_REVIEWS.map((review) => (
+            {featuredReviews.map((review) => (
               <article
                 key={review.id}
                 className="bg-white rounded-3xl p-6 border border-stone-border/80 flex flex-col justify-between shadow-[0_2px_10px_rgba(30,32,29,0.03)]"

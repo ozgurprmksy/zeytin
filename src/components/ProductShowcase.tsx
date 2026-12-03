@@ -3,12 +3,17 @@
 import React, { useMemo, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { CATEGORY_OPTIONS, PRODUCTS } from "@/data/products";
-import { ProductCategory } from "@/types/store";
+import { Product, ProductCategory } from "@/types/store";
 import { ProductCard } from "./ProductCard";
 
 type SortMode = "featured" | "price-asc" | "price-desc" | "rating";
 
-export function ProductShowcase() {
+interface ProductShowcaseProps {
+  products?: Product[];
+}
+
+export function ProductShowcase({ products }: ProductShowcaseProps) {
+  const catalog = products && products.length > 0 ? products : PRODUCTS;
   const [activeCategory, setActiveCategory] = useState<ProductCategory>("tumu");
   const [sortBy, setSortBy] = useState<SortMode>("featured");
   const [searchQuery, setSearchQuery] = useState("");
@@ -16,7 +21,7 @@ export function ProductShowcase() {
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
-    const list = PRODUCTS.filter((product) => {
+    const list = catalog.filter((product) => {
       const matchesCategory =
         activeCategory === "tumu" || product.category === activeCategory;
       const matchesQuery =
@@ -30,17 +35,17 @@ export function ProductShowcase() {
 
     return [...list].sort((a, b) => {
       if (sortBy === "price-asc") {
-        return a.variants[0].price - b.variants[0].price;
+        return (a.variants[0]?.price ?? 0) - (b.variants[0]?.price ?? 0);
       }
       if (sortBy === "price-desc") {
-        return b.variants[0].price - a.variants[0].price;
+        return (b.variants[0]?.price ?? 0) - (a.variants[0]?.price ?? 0);
       }
       if (sortBy === "rating") {
         return b.rating - a.rating || b.reviewCount - a.reviewCount;
       }
       return Number(Boolean(b.featured)) - Number(Boolean(a.featured));
     });
-  }, [activeCategory, sortBy, searchQuery]);
+  }, [catalog, activeCategory, sortBy, searchQuery]);
 
   const currentCategoryMeta = CATEGORY_OPTIONS.find(
     (c) => c.id === activeCategory

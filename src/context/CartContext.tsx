@@ -7,10 +7,19 @@ import { DEMO_ORDERS } from "@/data/orders";
 export const FREE_SHIPPING_THRESHOLD = 1250;
 export const STANDARD_SHIPPING_FEE = 79;
 
+export interface AppliedCouponInfo {
+  code: string;
+  description: string;
+  discountType: "percent" | "fixed";
+  discountValue: number;
+  minOrderAmount: number;
+}
+
 interface CartContextValue {
   items: CartItem[];
   isDrawerOpen: boolean;
   promoCode: string | null;
+  appliedCoupon: AppliedCouponInfo | null;
   discountRate: number;
   subtotal: number;
   discountAmount: number;
@@ -24,7 +33,7 @@ interface CartContextValue {
   updateQuantity: (productId: string, variantId: string, quantity: number) => void;
   removeItem: (productId: string, variantId: string) => void;
   clearCart: () => void;
-  applyPromoCode: (code: string) => { ok: boolean; message: string };
+  applyPromoCode: (code: string) => Promise<{ ok: boolean; message: string }>;
   removePromoCode: () => void;
   saveOrder: (order: OrderRecord) => void;
 }
@@ -37,7 +46,7 @@ const ORDERS_STORAGE_KEY = "ata_orders_v1";
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [promoCode, setPromoCode] = useState<string | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponInfo | null>(null);
   const [customOrders, setCustomOrders] = useState<OrderRecord[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
@@ -120,28 +129,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = () => {
     setItems([]);
-    setPromoCode(null);
-  };
-
-  const applyPromoCode = (rawCode: string): { ok: boolean; message: string } => {
-    const normalized = rawCode.trim().toUpperCase();
-    if (normalized === "EGE10" || normalized === "HASAT10") {
-      setPromoCode(normalized);
-      return {
-        ok: true,
-        message: `${normalized} kodu uygulandı — %10 hasat indirimi aktif!`,
-      };
-    }
-    return {
-      ok: false,
-      message: "Geçersiz indirim kodu. Örnek kod: EGE10",
-    };
-  };
-
-  const removePromoCode = () => setPromoCode(null);
-
-  const saveOrder = (order: OrderRecord) => {
-    setCustomOrders((prev) => [order, ...prev]);
+    setAppliedCoupon(null);
   };
 
   const subtotal = useMemo(
@@ -149,8 +137,60 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [items]
   );
 
-  const discountRate = promoCode ? 0.1 : 0;
-  const discountAmount = Math.round(subtotal * discountRate);
+  const applyPromoCode = async (
+    rawCode: string
+  ): Promise<{ ok: boolean; message: string }> => {
+    const normalized = rawCode.trim().toUpperCase();
+    if (!normalized) {
+      return { ok: false, message: "Lütfen bir kampanya kodu girin." };
+    }
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: normalized, subtotal }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok && data.coupon) {
+        setAppliedCoupon({
+          code: data.coupon.code,
+          description: data.coupon.description,
+          discountType: data.coupon.discountType,
+          discountValue: data.coupon.discountValue,
+          minOrderAmount: data.coupon.minOrderAmount,
+        });
+        return { ok: true, message: data.message };
+      }
+      return {
+        ok: false,
+        message: data.message || "Geçersiz indirim kodu. Örnek kod: EGE10",
+      };
+    } catch {
+      return {
+        ok: false,
+        message: "Kupon doğrulanamadı. Lütfen tekrar deneyin.",
+      };
+    }
+  };
+
+  const removePromoCode = () => setAppliedCoupon(null);
+
+  const saveOrder = (order: OrderRecord) => {
+    setCustomOrders((prev) => [order, ...prev]);
+  };
+
+  const promoCode = appliedCoupon?.code ?? null;
+  const isCouponEligible =
+    appliedCoupon !== null && subtotal >= appliedCoupon.minOrderAmount;
+  const discountRate =
+    isCouponEligible && appliedCoupon.discountType === "percent"
+      ? appliedCoupon.discountValue / 100
+      : 0;
+  const discountAmount = !isCouponEligible
+    ? 0
+    : appliedCoupon.discountType === "percent"
+    ? Math.round((subtotal * appliedCoupon.discountValue) / 100)
+    : Math.min(subtotal, appliedCoupon.discountValue);
   const afterDiscount = Math.max(0, subtotal - discountAmount);
   const shippingFee =
     afterDiscount === 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD
@@ -173,6 +213,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         items,
         isDrawerOpen,
         promoCode,
+        appliedCoupon,
         discountRate,
         subtotal,
         discountAmount,

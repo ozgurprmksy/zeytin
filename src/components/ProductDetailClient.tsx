@@ -21,10 +21,15 @@ import {
   Leaf,
   Award,
   ChevronRight,
+  Heart,
+  BellRing,
+  QrCode,
+  FileDown,
 } from "lucide-react";
 import { Product } from "@/types/store";
 import { formatTRY } from "@/data/products";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { ProductGallery } from "./ProductGallery";
 import { ProductReviews } from "./ProductReviews";
 import { ProductCard } from "./ProductCard";
@@ -32,17 +37,20 @@ import { ProductCard } from "./ProductCard";
 interface ProductDetailClientProps {
   product: Product;
   relatedProducts: Product[];
+  harvestLotNo?: string;
 }
 
 export function ProductDetailClient({
   product,
   relatedProducts,
+  harvestLotNo,
 }: ProductDetailClientProps) {
   const router = useRouter();
   const { addItem } = useCart();
+  const { user, favoriteIds, toggleFavorite } = useAuth();
 
   const [selectedVariantId, setSelectedVariantId] = useState(
-    product.variants[0].id
+    product.variants[0]?.id ?? ""
   );
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<"tasting" | "usage" | "shipping">(
@@ -50,9 +58,54 @@ export function ProductDetailClient({
   );
   const [addedFeedback, setAddedFeedback] = useState(false);
 
+  // Back-in-stock alert state
+  const [showStockAlertBox, setShowStockAlertBox] = useState(false);
+  const [alertEmail, setAlertEmail] = useState(user?.email ?? "");
+  const [alertPhone, setAlertPhone] = useState(user?.phone ?? "");
+  const [alertSubmitting, setAlertSubmitting] = useState(false);
+  const [alertFeedback, setAlertFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
   const selectedVariant =
     product.variants.find((v) => v.id === selectedVariantId) ??
     product.variants[0];
+  const isFavorited = favoriteIds.includes(product.id);
+  const isOutOfStock = selectedVariant.stock <= 0;
+  const isLowStock = selectedVariant.stock > 0 && selectedVariant.stock <= 15;
+
+  const handleStockAlertSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAlertSubmitting(true);
+    setAlertFeedback(null);
+    try {
+      const res = await fetch("/api/stock-alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: product.id,
+          variantId: selectedVariant.id,
+          productName: product.name,
+          variantLabel: selectedVariant.label,
+          email: alertEmail || user?.email || "",
+          phone: alertPhone || user?.phone || "",
+        }),
+      });
+      const data = await res.json();
+      setAlertFeedback({
+        ok: Boolean(res.ok && data.ok),
+        message: data.message || data.error || "İşlem tamamlandı.",
+      });
+    } catch {
+      setAlertFeedback({
+        ok: false,
+        message: "Sunucuya bağlanılamadı.",
+      });
+    } finally {
+      setAlertSubmitting(false);
+    }
+  };
 
   const handleAddToCart = () => {
     addItem({
@@ -162,10 +215,38 @@ export function ProductDetailClient({
                 </span>
               </a>
 
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-olive">
-                <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                Stokta ({selectedVariant.stock} adet hazır)
-              </span>
+              {isOutOfStock ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                  <span className="w-2 h-2 rounded-full bg-amber-600" />
+                  Tükendi — Yeni Dolum Bekleniyor
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-olive">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      isLowStock ? "bg-amber-500" : "bg-emerald-600"
+                    }`}
+                  />
+                  {isLowStock
+                    ? `Son ${selectedVariant.stock} adet (Hızlı tükeniyor)`
+                    : `Stokta (${selectedVariant.stock} adet hazır)`}
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => toggleFavorite(product.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
+                  isFavorited
+                    ? "bg-rose-50 border-rose-200 text-rose-600"
+                    : "bg-white border-stone-border text-anthracite hover:border-rose-300 hover:text-rose-600"
+                }`}
+              >
+                <Heart
+                  className={`w-3.5 h-3.5 ${isFavorited ? "fill-rose-500 text-rose-500" : ""}`}
+                />
+                <span>{isFavorited ? "Favorilerimde" : "Favorilere Ekle"}</span>
+              </button>
             </div>
           </div>
 
@@ -231,64 +312,164 @@ export function ProductDetailClient({
             </div>
           </div>
 
-          {/* Quantity & CTAs */}
-          <div className="flex flex-col sm:flex-row gap-3 pt-1">
-            {/* Stepper */}
-            <div className="inline-flex items-center justify-between sm:justify-center rounded-full border border-stone-border bg-white px-2 h-13 shrink-0">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-anthracite hover:bg-cream cursor-pointer"
-                aria-label="Adedi azalt"
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-              <span className="w-10 text-center text-sm font-bold">
-                {quantity}
-              </span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-anthracite hover:bg-cream cursor-pointer"
-                aria-label="Adedi artır"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              className={`flex-1 h-13 px-6 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm ${
-                addedFeedback
-                  ? "bg-sage text-white"
-                  : "bg-olive text-ivory hover:bg-olive-dark"
-              }`}
-            >
-              {addedFeedback ? (
-                <>
-                  <Check className="w-4 h-4" />
-                  <span>Sepete Eklendi</span>
-                </>
-              ) : (
-                <>
-                  <ShoppingBag className="w-4 h-4" />
-                  <span>
-                    Sepete Ekle • {formatTRY(selectedVariant.price * quantity)}
-                  </span>
-                </>
+          {/* Quantity & CTAs or Back-In-Stock Subscription */}
+          {isOutOfStock ? (
+            <div className="p-5 rounded-3xl bg-amber-50/90 border border-amber-200 space-y-3">
+              <div className="flex items-start gap-2.5">
+                <BellRing className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="text-sm font-bold text-amber-950">
+                    Stok Gelince Haber Ver ({selectedVariant.label})
+                  </h3>
+                  <p className="text-xs text-amber-900/80 mt-0.5">
+                    Bu ambalaj şu an tükendi. E-posta veya telefonunuzu bırakın, yeni dolum yapıldığında anında haber verelim.
+                  </p>
+                </div>
+              </div>
+              <form onSubmit={handleStockAlertSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="email"
+                  required
+                  value={alertEmail || user?.email || ""}
+                  onChange={(e) => setAlertEmail(e.target.value)}
+                  placeholder="E-posta adresiniz *"
+                  className="px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-xs focus:outline-none focus:border-olive"
+                />
+                <input
+                  type="tel"
+                  value={alertPhone || user?.phone || ""}
+                  onChange={(e) => setAlertPhone(e.target.value)}
+                  placeholder="SMS için telefon (ops.)"
+                  className="px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-xs focus:outline-none focus:border-olive"
+                />
+                <button
+                  type="submit"
+                  disabled={alertSubmitting}
+                  className="px-4 py-2.5 rounded-xl bg-olive text-ivory text-xs font-semibold hover:bg-olive-dark cursor-pointer disabled:opacity-60"
+                >
+                  {alertSubmitting ? "Kaydediliyor..." : "Bana Haber Ver"}
+                </button>
+              </form>
+              {alertFeedback && (
+                <p
+                  className={`text-xs font-medium ${
+                    alertFeedback.ok ? "text-olive" : "text-red-700"
+                  }`}
+                >
+                  {alertFeedback.message}
+                </p>
               )}
-            </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                {/* Stepper */}
+                <div className="inline-flex items-center justify-between sm:justify-center rounded-full border border-stone-border bg-white px-2 h-13 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-anthracite hover:bg-cream cursor-pointer"
+                    aria-label="Adedi azalt"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span className="w-10 text-center text-sm font-bold">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuantity((q) => Math.min(Math.max(1, selectedVariant.stock), Math.min(20, q + 1)))
+                    }
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-anthracite hover:bg-cream cursor-pointer"
+                    aria-label="Adedi artır"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
 
-            <button
-              type="button"
-              onClick={handleBuyNow}
-              className="h-13 px-6 rounded-full bg-gold text-white text-sm font-semibold hover:bg-[#a3782f] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-            >
-              <Zap className="w-4 h-4" />
-              <span>Hemen Al</span>
-            </button>
-          </div>
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className={`flex-1 h-13 px-6 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm ${
+                    addedFeedback
+                      ? "bg-sage text-white"
+                      : "bg-olive text-ivory hover:bg-olive-dark"
+                  }`}
+                >
+                  {addedFeedback ? (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>Sepete Eklendi</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag className="w-4 h-4" />
+                      <span>
+                        Sepete Ekle • {formatTRY(selectedVariant.price * quantity)}
+                      </span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  className="h-13 px-6 rounded-full bg-gold text-white text-sm font-semibold hover:bg-[#a3782f] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Zap className="w-4 h-4" />
+                  <span>Hemen Al</span>
+                </button>
+              </div>
+
+              {isLowStock && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowStockAlertBox((v) => !v)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 hover:text-olive underline underline-offset-2 cursor-pointer"
+                  >
+                    <BellRing className="w-3.5 h-3.5" />
+                    <span>Stok azalıyor — Yeni dolum bildirimine kaydol</span>
+                  </button>
+                  {showStockAlertBox && (
+                    <form
+                      onSubmit={handleStockAlertSubmit}
+                      className="mt-2 p-3.5 rounded-2xl bg-cream border border-stone-border grid grid-cols-1 sm:grid-cols-3 gap-2"
+                    >
+                      <input
+                        type="email"
+                        required
+                        value={alertEmail || user?.email || ""}
+                        onChange={(e) => setAlertEmail(e.target.value)}
+                        placeholder="E-posta adresiniz *"
+                        className="px-3 py-2 rounded-xl bg-white border border-stone-border text-xs"
+                      />
+                      <input
+                        type="tel"
+                        value={alertPhone || user?.phone || ""}
+                        onChange={(e) => setAlertPhone(e.target.value)}
+                        placeholder="Telefon (opsiyonel)"
+                        className="px-3 py-2 rounded-xl bg-white border border-stone-border text-xs"
+                      />
+                      <button
+                        type="submit"
+                        disabled={alertSubmitting}
+                        className="px-3 py-2 rounded-xl bg-olive text-ivory text-xs font-semibold cursor-pointer"
+                      >
+                        {alertSubmitting ? "Kaydediliyor..." : "Bildirime Kaydol"}
+                      </button>
+                      {alertFeedback && (
+                        <p className="sm:col-span-3 text-xs font-medium text-olive">
+                          {alertFeedback.message}
+                        </p>
+                      )}
+                    </form>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Trust Micro-Badges */}
           <div className="grid grid-cols-3 gap-2.5 pt-2">
@@ -309,9 +490,29 @@ export function ProductDetailClient({
 
           {/* Technical Provenance & Harvest Specifications Grid */}
           <div className="bg-white rounded-3xl p-5 sm:p-6 border border-stone-border/80 space-y-4">
-            <h2 className="font-editorial text-2xl font-semibold text-anthracite">
-              Ürün Kimliği & Hasat Özellikleri
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-editorial text-2xl font-semibold text-anthracite">
+                Ürün Kimliği & Hasat Özellikleri
+              </h2>
+              {harvestLotNo && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/parti/${harvestLotNo}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-olive text-ivory text-xs font-semibold hover:bg-olive-dark"
+                  >
+                    <QrCode className="w-3.5 h-3.5 text-gold-light" />
+                    <span>QR Parti Karnesi ({harvestLotNo})</span>
+                  </Link>
+                  <a
+                    href={`/api/lots/${harvestLotNo}/pdf`}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-cream border border-stone-border text-olive text-xs font-semibold hover:border-olive"
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    <span>Lab PDF</span>
+                  </a>
+                </div>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {specRows.map((spec) => (
                 <div
@@ -402,6 +603,7 @@ export function ProductDetailClient({
       {/* Verified Reviews Section */}
       <div className="mt-16">
         <ProductReviews
+          productSlug={product.slug}
           initialReviews={product.reviews}
           variants={product.variants}
           baseRating={product.rating}

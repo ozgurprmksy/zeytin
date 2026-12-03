@@ -12,6 +12,7 @@ import {
   formatTrDateTime,
   ORIGIN_NAME,
 } from "@/lib/logistics";
+import { notifyOrderShipped } from "@/lib/notifications";
 import { ShipmentStage } from "@/types/store";
 
 const STAGE_ORDER: ShipmentStage[] = [
@@ -154,21 +155,25 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       ]
     );
 
+    const shippedEarlyOrder = {
+      ...order,
+      stage: "shipped" as const,
+      trackingCode,
+      prepMinutes: logistics.prepMinutes,
+      shipAt: logistics.shipAtIso,
+      distanceKm: logistics.distanceKm,
+      busTravelMinutes: logistics.busTravelMinutes,
+      estimatedArrivalAt: logistics.estimatedArrivalIso,
+      estimatedDelivery: logistics.estimatedArrivalLabel,
+      earlyShippedByAdmin: true,
+      events: updatedEvents,
+    };
+
+    await notifyOrderShipped(shippedEarlyOrder, true);
+
     return NextResponse.json({
       ok: true,
-      order: {
-        ...order,
-        stage: "shipped",
-        trackingCode,
-        prepMinutes: logistics.prepMinutes,
-        shipAt: logistics.shipAtIso,
-        distanceKm: logistics.distanceKm,
-        busTravelMinutes: logistics.busTravelMinutes,
-        estimatedArrivalAt: logistics.estimatedArrivalIso,
-        estimatedDelivery: logistics.estimatedArrivalLabel,
-        earlyShippedByAdmin: true,
-        events: updatedEvents,
-      },
+      order: shippedEarlyOrder,
     });
   }
 
@@ -254,18 +259,24 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       ]
     );
 
+    const updatedPrepOrder = {
+      ...order,
+      stage: nextStage,
+      trackingCode,
+      prepMinutes: newPrep,
+      shipAt: logistics.shipAtIso,
+      estimatedArrivalAt: logistics.estimatedArrivalIso,
+      estimatedDelivery: logistics.estimatedArrivalLabel,
+      events: updatedEvents,
+    };
+
+    if (shouldAutoShipNow) {
+      await notifyOrderShipped(updatedPrepOrder, newPrep < 180);
+    }
+
     return NextResponse.json({
       ok: true,
-      order: {
-        ...order,
-        stage: nextStage,
-        trackingCode,
-        prepMinutes: newPrep,
-        shipAt: logistics.shipAtIso,
-        estimatedArrivalAt: logistics.estimatedArrivalIso,
-        estimatedDelivery: logistics.estimatedArrivalLabel,
-        events: updatedEvents,
-      },
+      order: updatedPrepOrder,
     });
   }
 
@@ -297,13 +308,19 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     [nextStage, trackingCode, JSON.stringify(updatedEvents), orderNumber]
   );
 
+  const stageUpdatedOrder = {
+    ...order,
+    stage: nextStage,
+    trackingCode,
+    events: updatedEvents,
+  };
+
+  if (nextStage === "shipped" && order.stage !== "shipped") {
+    await notifyOrderShipped(stageUpdatedOrder, true);
+  }
+
   return NextResponse.json({
     ok: true,
-    order: {
-      ...order,
-      stage: nextStage,
-      trackingCode,
-      events: updatedEvents,
-    },
+    order: stageUpdatedOrder,
   });
 }

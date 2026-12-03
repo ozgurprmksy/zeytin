@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   Mail,
   Lock,
@@ -197,9 +198,17 @@ export function AuthForms({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-anthracite mb-1.5">
-              Şifre
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-semibold text-anthracite">
+                Şifre
+              </label>
+              <Link
+                href="/sifre-sifirla"
+                className="text-[11px] font-semibold text-olive hover:text-gold underline underline-offset-2"
+              >
+                Şifremi Unuttum
+              </Link>
+            </div>
             <div className="relative">
               <Lock className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureSchema, getPool } from "@/lib/db";
+import { notifyBackInStockSubscribers } from "@/lib/notifications";
 
 interface RouteContext {
   params: Promise<{ variantId: string }>;
@@ -39,7 +40,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       SET stock = GREATEST(0, stock + $1),
           updated_at = NOW()
       WHERE variant_id = $2
-      RETURNING variant_id, product_name, variant_label, stock, min_threshold, price
+      RETURNING variant_id, product_id, product_name, variant_label, stock, min_threshold, price
       `,
       [Math.round(body.deltaStock), variantId]
     );
@@ -50,7 +51,22 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         { status: 404 }
       );
     }
-    return NextResponse.json({ ok: true, item: updated.rows[0] });
+
+    const row = updated.rows[0];
+    let notifiedSubscribers = 0;
+    if (Number(row.stock) > 0 && body.deltaStock > 0) {
+      const slugRes = await pool.query<{ slug: string }>(
+        `SELECT slug FROM products WHERE id = $1 LIMIT 1`,
+        [row.product_id]
+      );
+      notifiedSubscribers = await notifyBackInStockSubscribers({
+        variantId: row.variant_id,
+        productName: row.product_name,
+        variantLabel: row.variant_label,
+        productSlug: slugRes.rows[0]?.slug,
+      });
+    }
+    return NextResponse.json({ ok: true, item: row, notifiedSubscribers });
   }
 
   const stock =
@@ -81,7 +97,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         price = COALESCE($3, price),
         updated_at = NOW()
     WHERE variant_id = $4
-    RETURNING variant_id, product_name, variant_label, stock, min_threshold, price
+    RETURNING variant_id, product_id, product_name, variant_label, stock, min_threshold, price
     `,
     [stock, minThreshold, price, variantId]
   );
@@ -93,5 +109,20 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     );
   }
 
-  return NextResponse.json({ ok: true, item: updated.rows[0] });
+  const row = updated.rows[0];
+  let notifiedSubscribers = 0;
+  if (Number(row.stock) > 0) {
+    const slugRes = await pool.query<{ slug: string }>(
+      `SELECT slug FROM products WHERE id = $1 LIMIT 1`,
+      [row.product_id]
+    );
+    notifiedSubscribers = await notifyBackInStockSubscribers({
+      variantId: row.variant_id,
+      productName: row.product_name,
+      variantLabel: row.variant_label,
+      productSlug: slugRes.rows[0]?.slug,
+    });
+  }
+
+  return NextResponse.json({ ok: true, item: row, notifiedSubscribers });
 }

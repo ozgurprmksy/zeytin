@@ -5,7 +5,52 @@ import { consumeUserQuota, getUserQuota } from "@/lib/quota";
 import {
   generateChatResponse,
   isGeminiConfigured,
+  PurchasedProductContext,
 } from "@/lib/geminiChat";
+import { OrderRecord } from "@/types/store";
+
+const ALLOWED_IMAGE_MIMES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+]);
+
+async function loadUserPurchasedProducts(
+  userId: number,
+  email: string
+): Promise<PurchasedProductContext[]> {
+  const pool = getPool();
+  const res = await pool.query<{
+    order_number: string;
+    created_at_label: string;
+    items: OrderRecord["items"];
+  }>(
+    `
+    SELECT order_number, created_at_label, items
+    FROM orders
+    WHERE user_id = $1 OR LOWER(email) = LOWER($2)
+    ORDER BY created_at DESC
+    LIMIT 8
+    `,
+    [userId, email]
+  );
+
+  const list: PurchasedProductContext[] = [];
+  for (const row of res.rows) {
+    if (Array.isArray(row.items)) {
+      for (const item of row.items) {
+        list.push({
+          name: item.name,
+          variantLabel: item.variantLabel,
+          orderNumber: row.order_number,
+          dateLabel: row.created_at_label,
+        });
+      }
+    }
+  }
+  return list;
+}
 
 export interface ChatMessageDto {
   id: number;
@@ -67,12 +112,27 @@ export async function GET(request: NextRequest) {
     [targetUserId]
   );
 
-  const quota = await getUserQuota(targetUserId);
+  const [quota, targetUserRes] = await Promise.all([
+    getUserQuota(targetUserId),
+    pool.query<{ email: string }>(`SELECT email FROM users WHERE id = $1 LIMIT 1`, [
+      targetUserId,
+    ]),
+  ]);
+
+  const targetEmail = targetUserRes.rows[0]?.email ?? user.email;
+  const purchasedProducts = await loadUserPurchasedProducts(
+    targetUserId,
+    targetEmail
+  );
+  const uniquePurchasedNames = Array.from(
+    new Set(purchasedProducts.map((p) => p.name))
+  ).slice(0, 5);
 
   return NextResponse.json({
     ok: true,
     geminiEnabled: isGeminiConfigured(),
     quota,
+    purchasedProductNames: uniquePurchasedNames,
     messages: rows.map<ChatMessageDto>((r) => ({
       id: Number(r.id),
       sender: r.sender,
@@ -101,14 +161,38 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as {
       message?: string;
       targetUserId?: number;
+      imageBase64?: string;
+      imageMimeType?: string;
     };
-    const message = String(body.message ?? "").trim();
+    const rawImageBase64 = String(body.imageBase64 ?? "").trim();
+    const rawImageMime = String(body.imageMimeType ?? "").trim().toLowerCase();
+    const hasImage = Boolean(rawImageBase64 && ALLOWED_IMAGE_MIMES.has(rawImageMime));
+
+    if (rawImageBase64 && !hasImage) {
+      return NextResponse.json(
+        { ok: false, error: "Yalnızca JPG, PNG veya WebP etiket fotoğrafları desteklenir." },
+        { status: 400 }
+      );
+    }
+
+    if (rawImageBase64.length > 5_500_000) {
+      return NextResponse.json(
+        { ok: false, error: "Fotoğraf boyutu en fazla 4 MB olabilir." },
+        { status: 400 }
+      );
+    }
+
+    const message =
+      String(body.message ?? "").trim() ||
+      (hasImage
+        ? "Bu zeytinyağı etiketini asit, üretim tekniği, ambalaj ve saklama açısından değerlendirir misin?"
+        : "");
 
     if (!message || message.length > 600) {
       return NextResponse.json(
         {
           ok: false,
-          error: "Lütfen 1 ile 600 karakter arasında bir soru yazın.",
+          error: "Lütfen 1 ile 600 karakter arasında bir soru yazın veya etiket fotoğrafı yükleyin.",
         },
         { status: 400 }
       );
@@ -119,14 +203,16 @@ export async function POST(request: NextRequest) {
         ? Number(body.targetUserId)
         : user.id;
 
-    // Enforce user daily quota
+    // Enforce user daily quota (strictly chatbot)
     const quotaCheck = await consumeUserQuota(
       user.id,
       "chat",
-      `Hasat & Kalite Chatbot (${message.slice(0, 32)}${
-        message.length > 32 ? "..." : ""
-      })`,
-      { preview: message.slice(0, 80) }
+      hasImage
+        ? "Etiket Fotoğrafı Analizi (Gemini Vision)"
+        : `Hasat & Kalite Chatbot (${message.slice(0, 32)}${
+            message.length > 32 ? "..." : ""
+          })`,
+      { preview: message.slice(0, 80), hasImage }
     );
 
     if (!quotaCheck.allowed) {
@@ -144,23 +230,35 @@ export async function POST(request: NextRequest) {
     await ensureSchema();
     const pool = getPool();
 
-    // Load recent conversation history for multi-turn Gemini context
-    const historyRes = await pool.query<{
-      sender: "user" | "assistant";
-      content: string;
-    }>(
-      `
-      SELECT sender, content
-      FROM chat_messages
-      WHERE user_id = $1
-      ORDER BY created_at DESC, id DESC
-      LIMIT 8
-      `,
-      [targetUserId]
-    );
+    // Load recent conversation history + user's past ATA orders for personalization
+    const [historyRes, purchasedProducts] = await Promise.all([
+      pool.query<{
+        sender: "user" | "assistant";
+        content: string;
+      }>(
+        `
+        SELECT sender, content
+        FROM chat_messages
+        WHERE user_id = $1
+        ORDER BY created_at DESC, id DESC
+        LIMIT 8
+        `,
+        [targetUserId]
+      ),
+      loadUserPurchasedProducts(targetUserId, user.email),
+    ]);
     const history = historyRes.rows.reverse();
 
-    const reply = await generateChatResponse(message, history);
+    const reply = await generateChatResponse(message, history, {
+      imageBase64: hasImage ? rawImageBase64 : undefined,
+      imageMimeType: hasImage ? rawImageMime : undefined,
+      purchasedProducts,
+      customerName: user.fullName,
+    });
+
+    const storedUserText = hasImage
+      ? `[Etiket Fotoğrafı Yüklendi] ${message}`
+      : message;
 
     const insertedUser = await pool.query<{
       id: number;
@@ -171,7 +269,7 @@ export async function POST(request: NextRequest) {
       VALUES ($1, 'user', $2, '')
       RETURNING id, created_at
       `,
-      [targetUserId, message]
+      [targetUserId, storedUserText]
     );
 
     const insertedBot = await pool.query<{
@@ -196,7 +294,7 @@ export async function POST(request: NextRequest) {
       userMessage: {
         id: Number(insertedUser.rows[0].id),
         sender: "user",
-        content: message,
+        content: storedUserText,
         topic: "",
         createdAt: new Date(insertedUser.rows[0].created_at).toISOString(),
       },

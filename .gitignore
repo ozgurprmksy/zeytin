@@ -30,9 +30,13 @@ yarn-error.log*
 
 # vercel
 .vercel
+/test-results/
+/playwright-report/
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
 
 .vercel
+/test-results/
+/playwright-report/

@@ -13,6 +13,7 @@ export interface AuthUser {
   email: string;
   phone: string;
   role: UserRole;
+  emailVerified: boolean;
   createdAt: string;
 }
 
@@ -67,7 +68,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     const pool = getPool();
     const { rows } = await pool.query(
       `
-      SELECT u.id, u.full_name, u.email, u.phone, u.role, u.created_at
+      SELECT u.id, u.full_name, u.email, u.phone, u.role, u.email_verified, u.created_at
       FROM sessions s
       INNER JOIN users u ON u.id = s.user_id
       WHERE s.token = $1 AND s.expires_at > NOW()
@@ -84,6 +85,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       email: row.email,
       phone: row.phone ?? "",
       role: row.role === "admin" ? "admin" : "user",
+      emailVerified: Boolean(row.email_verified),
       createdAt: new Date(row.created_at).toISOString(),
     };
   } catch {

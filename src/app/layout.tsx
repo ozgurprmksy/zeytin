@@ -23,6 +23,9 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "https://kurszeytin.vercel.app"
+  ),
   title: "ATA Kuzey Ege | Doğal Erken Hasat Zeytinyağı & Zeytin",
   description:
     "Kazdağları ve Ayvalık bahçelerinden 2026 erken hasat soğuk sıkım natürel sızma zeytinyağı ve kostiksiz doğal zeytin çeşitleri. Analizli, güvenilir, aynı gün kargo.",
@@ -34,6 +37,15 @@ export const metadata: Metadata = {
     "taş kırma yeşil zeytin",
     "ATA Kuzey Ege",
   ],
+  openGraph: {
+    type: "website",
+    locale: "tr_TR",
+    siteName: "ATA Kuzey Ege",
+    title: "ATA Kuzey Ege | Doğal Erken Hasat Zeytinyağı & Zeytin",
+    description:
+      "Ayvalık ve Kazdağları eteklerinden 22°C soğuk sıkım, lab analizli ve QR izlenebilir 2026 zeytinyağı hasadı.",
+    images: [{ url: "/images/hero-olive-oil.jpg", width: 1200, height: 630 }],
+  },
 };
 
 export default function RootLayout({

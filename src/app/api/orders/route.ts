@@ -7,6 +7,10 @@ import {
   formatTrDateTime,
   ORIGIN_NAME,
 } from "@/lib/logistics";
+import {
+  notifyAdminLowStock,
+  notifyOrderReceived,
+} from "@/lib/notifications";
 import { OrderRecord } from "@/types/store";
 
 export async function POST(request: NextRequest) {
@@ -25,6 +29,8 @@ export async function POST(request: NextRequest) {
 
     const body = (await request.json()) as {
       order?: OrderRecord;
+      couponCode?: string | null;
+      discountAmount?: number;
       shippingAddress?: {
         city?: string;
         district?: string;
@@ -225,19 +231,75 @@ export async function POST(request: NextRequest) {
       ]
     );
 
-    // 3. Decrement inventory stock and increment sold_count for ordered items
+    // 3. Decrement inventory stock, increment sold_count, and collect critical low-stock items
+    const triggeredLowStock: {
+      variantId: string;
+      productName: string;
+      variantLabel: string;
+      stock: number;
+      minThreshold: number;
+    }[] = [];
+
     for (const item of enrichedOrder.items) {
-      await pool.query(
+      const updatedInv = await pool.query<{
+        variant_id: string;
+        product_name: string;
+        variant_label: string;
+        stock: number;
+        min_threshold: number;
+      }>(
         `
         UPDATE inventory
         SET stock = GREATEST(0, stock - $1),
             sold_count = sold_count + $1,
             updated_at = NOW()
         WHERE product_name = $2 AND variant_label = $3
+        RETURNING variant_id, product_name, variant_label, stock, min_threshold
         `,
         [item.quantity, item.name, item.variantLabel]
       );
+
+      for (const invRow of updatedInv.rows) {
+        if (Number(invRow.stock) <= Number(invRow.min_threshold)) {
+          triggeredLowStock.push({
+            variantId: invRow.variant_id,
+            productName: invRow.product_name,
+            variantLabel: invRow.variant_label,
+            stock: Number(invRow.stock),
+            minThreshold: Number(invRow.min_threshold),
+          });
+        }
+      }
     }
+
+    // 4. Record coupon redemption if a campaign coupon was used
+    if (body.couponCode && String(body.couponCode).trim()) {
+      const code = String(body.couponCode).trim().toUpperCase();
+      await pool.query(
+        `UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = $1`,
+        [code]
+      );
+      await pool.query(
+        `
+        INSERT INTO coupon_redemptions (coupon_code, user_id, order_number, discount_amount)
+        VALUES ($1, $2, $3, $4)
+        `,
+        [
+          code,
+          user.id,
+          enrichedOrder.orderNumber,
+          Math.max(0, Math.round(Number(body.discountAmount ?? 0))),
+        ]
+      ).catch(() => {});
+    }
+
+    // 5. Trigger automatic notifications (order receipt to customer + low stock to admin)
+    await Promise.allSettled([
+      notifyOrderReceived(enrichedOrder),
+      triggeredLowStock.length > 0
+        ? notifyAdminLowStock(triggeredLowStock)
+        : Promise.resolve(),
+    ]);
 
     return NextResponse.json(
       { ok: true, order: enrichedOrder, invoiceNumber },
