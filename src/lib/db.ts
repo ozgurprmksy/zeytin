@@ -2,6 +2,13 @@ import crypto from "crypto";
 import { Pool } from "pg";
 import { DEMO_ORDERS } from "@/data/orders";
 import { PRODUCTS } from "@/data/products";
+import {
+  calculateBusLogistics,
+  DEFAULT_PREP_MINUTES,
+  formatMinutesTr,
+  formatTrDateTime,
+  ORIGIN_NAME,
+} from "@/lib/logistics";
 import { OrderRecord, ShipmentStage } from "@/types/store";
 
 const globalForDb = globalThis as unknown as {
@@ -84,12 +91,30 @@ async function runSchemaInit(): Promise<void> {
       payment_method TEXT NOT NULL,
       carrier TEXT NOT NULL,
       tracking_code TEXT NOT NULL,
-      stage TEXT NOT NULL DEFAULT 'received',
+      stage TEXT NOT NULL DEFAULT 'preparing',
       total_amount INTEGER NOT NULL,
+      origin_city TEXT NOT NULL DEFAULT 'Ayvalık / Balıkesir',
+      distance_km INTEGER,
+      prep_minutes INTEGER NOT NULL DEFAULT 180,
+      bus_travel_minutes INTEGER,
+      ship_at TIMESTAMPTZ,
+      estimated_arrival_at TIMESTAMPTZ,
+      early_shipped_by_admin BOOLEAN NOT NULL DEFAULT FALSE,
       items JSONB NOT NULL,
       events JSONB NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `);
+
+  await pool.query(`
+    ALTER TABLE orders
+      ADD COLUMN IF NOT EXISTS origin_city TEXT NOT NULL DEFAULT 'Ayvalık / Balıkesir',
+      ADD COLUMN IF NOT EXISTS distance_km INTEGER,
+      ADD COLUMN IF NOT EXISTS prep_minutes INTEGER NOT NULL DEFAULT 180,
+      ADD COLUMN IF NOT EXISTS bus_travel_minutes INTEGER,
+      ADD COLUMN IF NOT EXISTS ship_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS estimated_arrival_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS early_shipped_by_admin BOOLEAN NOT NULL DEFAULT FALSE;
   `);
 
   await pool.query(`
@@ -388,11 +413,34 @@ export interface DbOrderRow {
   tracking_code: string;
   stage: string;
   total_amount: number;
+  origin_city?: string | null;
+  distance_km?: number | null;
+  prep_minutes?: number | null;
+  bus_travel_minutes?: number | null;
+  ship_at?: Date | string | null;
+  estimated_arrival_at?: Date | string | null;
+  early_shipped_by_admin?: boolean | null;
+  created_at?: Date | string | null;
   items: OrderRecord["items"];
   events: OrderRecord["events"];
 }
 
+export const ORDER_SELECT_COLUMNS = `
+  order_number, created_at_label, estimated_delivery, customer_name,
+  email, phone, city, address_masked, payment_method, carrier,
+  tracking_code, stage, total_amount, origin_city, distance_km,
+  prep_minutes, bus_travel_minutes, ship_at, estimated_arrival_at,
+  early_shipped_by_admin, created_at, items, events
+`;
+
 export function rowToOrderRecord(row: DbOrderRow): OrderRecord {
+  const prepMinutes = Number(row.prep_minutes ?? DEFAULT_PREP_MINUTES);
+  const fallbackLogistics = calculateBusLogistics(row.city, {
+    orderDate: row.created_at ? new Date(row.created_at) : new Date(),
+    prepMinutes,
+    shipAt: row.ship_at ? new Date(row.ship_at) : undefined,
+  });
+
   return {
     orderNumber: row.order_number,
     createdAt: row.created_at_label,
@@ -407,7 +455,92 @@ export function rowToOrderRecord(row: DbOrderRow): OrderRecord {
     trackingCode: row.tracking_code,
     stage: row.stage as ShipmentStage,
     totalAmount: Number(row.total_amount),
+    originCity: row.origin_city || ORIGIN_NAME,
+    distanceKm:
+      row.distance_km !== null && row.distance_km !== undefined
+        ? Number(row.distance_km)
+        : fallbackLogistics.distanceKm,
+    prepMinutes,
+    busTravelMinutes:
+      row.bus_travel_minutes !== null && row.bus_travel_minutes !== undefined
+        ? Number(row.bus_travel_minutes)
+        : fallbackLogistics.busTravelMinutes,
+    shipAt: row.ship_at
+      ? new Date(row.ship_at).toISOString()
+      : fallbackLogistics.shipAtIso,
+    estimatedArrivalAt: row.estimated_arrival_at
+      ? new Date(row.estimated_arrival_at).toISOString()
+      : fallbackLogistics.estimatedArrivalIso,
+    earlyShippedByAdmin: Boolean(row.early_shipped_by_admin),
     items: Array.isArray(row.items) ? row.items : [],
     events: Array.isArray(row.events) ? row.events : [],
   };
+}
+
+/**
+ * Automatically transitions orders from `received`/`preparing` to `shipped`
+ * once their scheduled `ship_at` (default 3 hours after order creation) has elapsed.
+ */
+export async function syncOrderAutoShip(row: DbOrderRow): Promise<OrderRecord> {
+  const record = rowToOrderRecord(row);
+
+  if (
+    (record.stage === "received" || record.stage === "preparing") &&
+    row.ship_at
+  ) {
+    const shipTime = new Date(row.ship_at);
+    if (!Number.isNaN(shipTime.getTime()) && Date.now() >= shipTime.getTime()) {
+      const trackingCode =
+        record.trackingCode && record.trackingCode.startsWith("YK-")
+          ? record.trackingCode
+          : `YK-${Math.floor(1000000000 + Math.random() * 9000000000)}`;
+
+      const shipLabel = formatTrDateTime(shipTime);
+      const busText = formatMinutesTr(record.busTravelMinutes ?? 360);
+      const distText = record.distanceKm ?? 400;
+
+      const updatedEvents = record.events.map((ev) => {
+        if (ev.stage === "received" || ev.stage === "preparing") {
+          return { ...ev, completed: true };
+        }
+        if (ev.stage === "shipped") {
+          return {
+            ...ev,
+            title: "Kargoya Verildi (3 Saatlik Hazırlık Tamamlandı)",
+            timestamp: shipLabel,
+            description: `${record.originCity} tesisinden kargo aracına yüklendi. ${record.city} hattı ~${distText} km (otobüs yolculuğu ~${busText}).`,
+            completed: true,
+          };
+        }
+        return ev;
+      });
+
+      const pool = getPool();
+      await pool.query(
+        `
+        UPDATE orders
+        SET stage = 'shipped',
+            tracking_code = $1,
+            events = $2::jsonb
+        WHERE order_number = $3
+        `,
+        [trackingCode, JSON.stringify(updatedEvents), record.orderNumber]
+      );
+
+      return {
+        ...record,
+        stage: "shipped",
+        trackingCode,
+        events: updatedEvents,
+      };
+    }
+  }
+
+  return record;
+}
+
+export async function syncOrdersAutoShip(
+  rows: DbOrderRow[]
+): Promise<OrderRecord[]> {
+  return Promise.all(rows.map((r) => syncOrderAutoShip(r)));
 }

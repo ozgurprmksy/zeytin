@@ -107,6 +107,13 @@ export interface OrderRecord {
   trackingCode: string;
   stage: ShipmentStage;
   totalAmount: number;
+  originCity?: string;
+  distanceKm?: number;
+  prepMinutes?: number;
+  busTravelMinutes?: number;
+  shipAt?: string;
+  estimatedArrivalAt?: string;
+  earlyShippedByAdmin?: boolean;
   items: {
     name: string;
     variantLabel: string;

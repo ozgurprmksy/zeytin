@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { DbOrderRow, ensureSchema, getPool, rowToOrderRecord } from "@/lib/db";
+import {
+  DbOrderRow,
+  ensureSchema,
+  getPool,
+  ORDER_SELECT_COLUMNS,
+  syncOrdersAutoShip,
+} from "@/lib/db";
 import { getUserQuota } from "@/lib/quota";
 
 interface RouteContext {
@@ -62,10 +68,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   const [ordersRes, quota] = await Promise.all([
     pool.query<DbOrderRow>(
       `
-      SELECT
-        order_number, created_at_label, estimated_delivery, customer_name,
-        email, phone, city, address_masked, payment_method, carrier,
-        tracking_code, stage, total_amount, items, events
+      SELECT ${ORDER_SELECT_COLUMNS}
       FROM orders
       WHERE user_id = $1 OR LOWER(email) = LOWER($2)
       ORDER BY created_at DESC
@@ -75,6 +78,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     ),
     getUserQuota(targetId),
   ]);
+
+  const syncedOrders = await syncOrdersAutoShip(ordersRes.rows);
 
   return NextResponse.json({
     ok: true,
@@ -86,7 +91,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       role: u.role === "admin" ? "admin" : "user",
       createdAt: new Date(u.created_at).toISOString(),
     },
-    orders: ordersRes.rows.map(rowToOrderRecord),
+    orders: syncedOrders,
     quota,
   });
 }

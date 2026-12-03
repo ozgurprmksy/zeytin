@@ -24,6 +24,7 @@ import {
   getDistrictsByProvince,
   TURKEY_PROVINCES,
 } from "@/data/turkeyLocations";
+import { calculateBusLogistics } from "@/lib/logistics";
 import { OrderRecord } from "@/types/store";
 
 type PaymentMethod = "card" | "wallet" | "cod";
@@ -130,6 +131,10 @@ export default function CheckoutPage() {
   const [giftNote, setGiftNote] = useState("");
 
   const availableDistricts = getDistrictsByProvince(city);
+  const liveLogistics = React.useMemo(
+    () => calculateBusLogistics(city),
+    [city]
+  );
 
   const handleProvinceChange = (nextProvince: string) => {
     setCity(nextProvince);
@@ -242,7 +247,7 @@ export default function CheckoutPage() {
 
   const persistOrderToDb = async (
     order: OrderRecord
-  ): Promise<{ ok: boolean; error?: string }> => {
+  ): Promise<{ ok: boolean; order?: OrderRecord; error?: string }> => {
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -268,7 +273,7 @@ export default function CheckoutPage() {
           error: data.error || "Sipariş oluşturulamadı.",
         };
       }
-      return { ok: true };
+      return { ok: true, order: data.order ?? order };
     } catch {
       return {
         ok: false,
@@ -289,9 +294,10 @@ export default function CheckoutPage() {
       setIsSubmitting(false);
       return;
     }
-    saveOrder(order);
+    const finalOrder = saved.order ?? order;
+    saveOrder(finalOrder);
     clearCart();
-    setConfirmedOrder(order);
+    setConfirmedOrder(finalOrder);
     setIsSubmitting(false);
   };
 
@@ -329,9 +335,10 @@ export default function CheckoutPage() {
       setIsSubmitting(false);
       return;
     }
-    saveOrder(order);
+    const finalOrder = saved.order ?? order;
+    saveOrder(finalOrder);
     clearCart();
-    setConfirmedOrder(order);
+    setConfirmedOrder(finalOrder);
     setIsSubmitting(false);
   };
 
@@ -614,6 +621,29 @@ export default function CheckoutPage() {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              {/* Live Distance & Bus Travel ETA Card */}
+              <div className="p-4 rounded-2xl bg-sage-soft/65 border border-olive/20 space-y-1.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-olive">
+                    <Truck className="w-4 h-4 text-gold" />
+                    Mesafe & Otobüs Yolculuğu Teslimat Hesabı
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-white text-olive font-bold border border-olive/15">
+                    {liveLogistics.origin} → {city} (~{liveLogistics.distanceKm} km)
+                  </span>
+                </div>
+                <p className="text-anthracite/85 leading-relaxed">
+                  Hazırlanma süresi: <strong>3 saat</strong> (otomatik kargoya
+                  çıkış) • Otobüs yolculuğu:{" "}
+                  <strong>~{liveLogistics.busDurationLabel}</strong>{" "}
+                  ({liveLogistics.restStopsCount} mola dahil) + 2 saat şehir içi
+                  dağıtım.
+                </p>
+                <p className="text-olive font-semibold">
+                  Tahmini Ulaşma: {liveLogistics.estimatedArrivalLabel}
+                </p>
               </div>
 
               <div>

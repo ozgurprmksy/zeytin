@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { DbOrderRow, ensureSchema, getPool, rowToOrderRecord } from "@/lib/db";
+import {
+  DbOrderRow,
+  ensureSchema,
+  getPool,
+  ORDER_SELECT_COLUMNS,
+  syncOrderAutoShip,
+} from "@/lib/db";
 
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
@@ -33,10 +39,7 @@ export async function GET(request: NextRequest) {
 
     const { rows } = await pool.query<DbOrderRow>(
       `
-      SELECT
-        order_number, created_at_label, estimated_delivery, customer_name,
-        email, phone, city, address_masked, payment_method, carrier,
-        tracking_code, stage, total_amount, items, events
+      SELECT ${ORDER_SELECT_COLUMNS}
       FROM orders
       WHERE LOWER(REPLACE(order_number, ' ', '')) = $1
          OR LOWER(REPLACE(email, ' ', '')) = $1
@@ -48,9 +51,10 @@ export async function GET(request: NextRequest) {
     );
 
     if (rows.length > 0) {
+      const synced = await syncOrderAutoShip(rows[0]);
       return NextResponse.json({
         ok: true,
-        order: rowToOrderRecord(rows[0]),
+        order: synced,
       });
     }
   } catch (err) {

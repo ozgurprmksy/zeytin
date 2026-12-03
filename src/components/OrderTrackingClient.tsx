@@ -21,6 +21,7 @@ import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { findOrderByQuery } from "@/data/orders";
 import { formatTRY } from "@/data/products";
+import { formatMinutesTr, formatTrDateTime } from "@/lib/logistics";
 import { OrderRecord, ShipmentStage } from "@/types/store";
 
 const STAGES: {
@@ -262,6 +263,50 @@ export function OrderTrackingClient() {
                 </span>
               </div>
             </div>
+
+            {/* Distance, Bus Transit & 3-Hour Auto-Ship Live Summary */}
+            {(activeOrder.distanceKm || activeOrder.busTravelMinutes) && (
+              <div className="mb-6 p-4 rounded-2xl bg-ivory border border-stone-border/80 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <span className="text-[11px] text-muted block">
+                    Güzergah & Mesafe
+                  </span>
+                  <span className="font-bold text-anthracite">
+                    {activeOrder.originCity || "Ayvalık / Balıkesir"} →{" "}
+                    {activeOrder.city}
+                  </span>
+                  <span className="text-olive font-semibold block">
+                    ~{activeOrder.distanceKm} km karayolu
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-muted block">
+                    Otobüs Yolculuğu Süresi
+                  </span>
+                  <span className="font-bold text-anthracite">
+                    ~{formatMinutesTr(activeOrder.busTravelMinutes ?? 360)}
+                  </span>
+                  <span className="text-muted block">
+                    (+2 saat şehir içi dağıtım dahil)
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-muted block">
+                    Hazırlık & Otomatik Çıkış
+                  </span>
+                  <span className="font-bold text-olive">
+                    {activeOrder.earlyShippedByAdmin
+                      ? "Erken Hazırlandı (Yönetici)"
+                      : `${formatMinutesTr(activeOrder.prepMinutes ?? 180)} Hazırlık`}
+                  </span>
+                  {activeOrder.shipAt && (
+                    <span className="text-muted block">
+                      Çıkış: {formatTrDateTime(new Date(activeOrder.shipAt))}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Stepper — Desktop Horizontal, Mobile Compact Grid */}
             <div className="relative">

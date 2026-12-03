@@ -42,6 +42,7 @@ import {
   getDistrictsByProvince,
   TURKEY_PROVINCES,
 } from "@/data/turkeyLocations";
+import { formatMinutesTr } from "@/lib/logistics";
 import { OrderRecord, ShipmentStage } from "@/types/store";
 import type {
   AdminAddressItem,
@@ -349,6 +350,61 @@ export default function AdminDashboardPage() {
         await loadOverview(true);
       } else {
         showToast(json.error || "Sipariş durumu güncellenemedi.");
+      }
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleEarlyShipOrder = async (orderNumber: string) => {
+    setBusyKey(`early-${orderNumber}`);
+    try {
+      const res = await fetch(
+        `/api/admin/orders/${encodeURIComponent(orderNumber)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ shipNowEarly: true }),
+        }
+      );
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        showToast(
+          `${orderNumber} erken hazırlandı olarak işaretlenip kargoya verildi! Varış süresi otobüs mesafesine göre güncellendi.`
+        );
+        await loadOverview(true);
+      } else {
+        showToast(json.error || "Erken kargo çıkışı yapılamadı.");
+      }
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handlePrepTimeChange = async (
+    orderNumber: string,
+    prepMinutes: number
+  ) => {
+    setBusyKey(`prep-${orderNumber}`);
+    try {
+      const res = await fetch(
+        `/api/admin/orders/${encodeURIComponent(orderNumber)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prepMinutes }),
+        }
+      );
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        showToast(
+          `${orderNumber} hazırlanma süresi ${formatMinutesTr(
+            prepMinutes
+          )} olarak güncellendi.`
+        );
+        await loadOverview(true);
+      } else {
+        showToast(json.error || "Hazırlanma süresi güncellenemedi.");
       }
     } finally {
       setBusyKey(null);
@@ -1599,74 +1655,118 @@ export default function AdminDashboardPage() {
                   <thead>
                     <tr className="border-b border-stone-border/70 text-[11px] uppercase tracking-wider text-muted bg-cream/35">
                       <th className="py-3 px-4">Sipariş No</th>
-                      <th className="py-3 px-4">Müşteri & Şehir</th>
-                      <th className="py-3 px-4">Ürünler</th>
+                      <th className="py-3 px-4">Müşteri & Güzergah</th>
                       <th className="py-3 px-4">Tutar</th>
-                      <th className="py-3 px-4">Kargo Aşaması</th>
-                      <th className="py-3 px-4 text-right">Takip</th>
+                      <th className="py-3 px-4">Hazırlık (Oto 3 sa) & Aşama</th>
+                      <th className="py-3 px-4 text-right">Hızlı İşlem</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-border/50">
-                    {filteredOrders.map((ord) => (
-                      <tr
-                        key={ord.orderNumber}
-                        className="hover:bg-ivory/80 transition-colors"
-                      >
-                        <td className="py-3.5 px-4 font-bold text-olive">
-                          {ord.orderNumber}
-                          <div className="text-[11px] font-normal text-muted">
-                            {ord.createdAt}
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="font-semibold text-anthracite">
-                            {ord.customerName}
-                          </div>
-                          <div className="text-xs text-muted">
-                            {ord.city} • {ord.phone}
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 text-xs text-muted max-w-xs truncate">
-                          {ord.items
-                            .map((i) => `${i.name} (${i.quantity}x)`)
-                            .join(", ")}
-                        </td>
-                        <td className="py-3.5 px-4 font-bold text-anthracite">
-                          {formatTRY(ord.totalAmount)}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <select
-                            value={ord.stage}
-                            disabled={busyKey === `order-${ord.orderNumber}`}
-                            onChange={(e) =>
-                              handleStageChange(
-                                ord.orderNumber,
-                                e.target.value as ShipmentStage
-                              )
-                            }
-                            aria-label={`${ord.orderNumber} kargo aşaması`}
-                            className="px-3 py-1.5 rounded-xl bg-ivory border border-stone-border text-xs font-semibold text-anthracite focus:outline-none focus:border-olive cursor-pointer"
-                          >
-                            {STAGE_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="py-3.5 px-4 text-right">
-                          <Link
-                            href={`/kargo-takip?q=${encodeURIComponent(
-                              ord.orderNumber
-                            )}`}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-sage-soft text-olive text-xs font-semibold hover:bg-olive hover:text-ivory transition-colors"
-                          >
-                            <span>İncele</span>
-                            <ArrowUpRight className="w-3 h-3" />
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
+                    {filteredOrders.map((ord) => {
+                      const canEarlyShip =
+                        ord.stage === "received" || ord.stage === "preparing";
+                      return (
+                        <tr
+                          key={ord.orderNumber}
+                          className="hover:bg-ivory/80 transition-colors"
+                        >
+                          <td className="py-3.5 px-4 font-bold text-olive">
+                            {ord.orderNumber}
+                            <div className="text-[11px] font-normal text-muted">
+                              {ord.createdAt}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-semibold text-anthracite">
+                              {ord.customerName}
+                            </div>
+                            <div className="text-xs text-muted">
+                              {ord.city} • ~{ord.distanceKm ?? 430} km (otobüs ~
+                              {formatMinutesTr(ord.busTravelMinutes ?? 360)})
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 font-bold text-anthracite">
+                            {formatTRY(ord.totalAmount)}
+                          </td>
+                          <td className="py-3.5 px-4 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <select
+                                value={ord.stage}
+                                disabled={busyKey === `order-${ord.orderNumber}`}
+                                onChange={(e) =>
+                                  handleStageChange(
+                                    ord.orderNumber,
+                                    e.target.value as ShipmentStage
+                                  )
+                                }
+                                aria-label={`${ord.orderNumber} kargo aşaması`}
+                                className="px-2.5 py-1.5 rounded-xl bg-ivory border border-stone-border text-xs font-semibold text-anthracite focus:outline-none focus:border-olive cursor-pointer"
+                              >
+                                {STAGE_OPTIONS.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+
+                              {canEarlyShip && (
+                                <select
+                                  value={ord.prepMinutes ?? 180}
+                                  disabled={busyKey === `prep-${ord.orderNumber}`}
+                                  onChange={(e) =>
+                                    handlePrepTimeChange(
+                                      ord.orderNumber,
+                                      Number(e.target.value)
+                                    )
+                                  }
+                                  aria-label={`${ord.orderNumber} hazırlık süresi`}
+                                  className="px-2 py-1.5 rounded-xl bg-white border border-stone-border text-[11px] font-semibold text-olive focus:outline-none focus:border-olive cursor-pointer"
+                                >
+                                  <option value={30}>30 dk hazırlık</option>
+                                  <option value={60}>1 saat hazırlık</option>
+                                  <option value={120}>2 saat hazırlık</option>
+                                  <option value={180}>3 saat (Oto)</option>
+                                </select>
+                              )}
+                            </div>
+                            {ord.earlyShippedByAdmin && (
+                              <span className="inline-block text-[10px] font-bold text-emerald-700">
+                                ⚡ Yönetici erken çıkışı
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              {canEarlyShip && (
+                                <button
+                                  type="button"
+                                  disabled={
+                                    busyKey === `early-${ord.orderNumber}`
+                                  }
+                                  onClick={() =>
+                                    handleEarlyShipOrder(ord.orderNumber)
+                                  }
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition-colors cursor-pointer disabled:opacity-50"
+                                  title="3 saat dolmadan hemen kargoya ver"
+                                >
+                                  <Zap className="w-3 h-3" />
+                                  <span>Erken Kargola</span>
+                                </button>
+                              )}
+                              <Link
+                                href={`/kargo-takip?q=${encodeURIComponent(
+                                  ord.orderNumber
+                                )}`}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-sage-soft text-olive text-xs font-semibold hover:bg-olive hover:text-ivory transition-colors"
+                              >
+                                <span>Takip</span>
+                                <ArrowUpRight className="w-3 h-3" />
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

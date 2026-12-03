@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureSchema, getPool } from "@/lib/db";
+import {
+  calculateBusLogistics,
+  DEFAULT_PREP_MINUTES,
+  formatTrDateTime,
+  ORIGIN_NAME,
+} from "@/lib/logistics";
 import { OrderRecord } from "@/types/store";
 
 export async function POST(request: NextRequest) {
@@ -37,6 +43,80 @@ export async function POST(request: NextRequest) {
     await ensureSchema();
     const pool = getPool();
 
+    const [cityFallback, districtFallback] = order.city
+      .split("/")
+      .map((s) => s.trim());
+    const resolvedCity = body.shippingAddress?.city || cityFallback || "İstanbul";
+    const resolvedDistrict =
+      body.shippingAddress?.district || districtFallback || "Merkez";
+    const resolvedAddress =
+      body.shippingAddress?.fullAddress || order.addressMasked;
+
+    // Calculate real distance & intercity bus travel ETA from Ayvalık / Balıkesir
+    const now = new Date();
+    const logistics = calculateBusLogistics(resolvedCity, {
+      orderDate: now,
+      prepMinutes: DEFAULT_PREP_MINUTES, // 3 hours default preparation
+    });
+
+    const nowFormatted = formatTrDateTime(now);
+    const shipAtFormatted = formatTrDateTime(new Date(logistics.shipAtIso));
+    const arrivalFormatted = formatTrDateTime(
+      new Date(logistics.estimatedArrivalIso)
+    );
+
+    const enrichedEvents: OrderRecord["events"] = [
+      {
+        stage: "received",
+        title: "Siparişiniz Onaylandı",
+        location: `${ORIGIN_NAME} — ATA Merkez`,
+        timestamp: nowFormatted,
+        description: `${order.paymentMethod} ile ödemeniz güvenle doğrulandı.`,
+        completed: true,
+      },
+      {
+        stage: "preparing",
+        title: "Hazırlanıyor (3 Saatlik Dolum & Kırılmaz Paketleme)",
+        location: "Ayvalık Dolum & Lojistik Tesisi",
+        timestamp: `Otomatik kargo çıkışı: ${shipAtFormatted}`,
+        description:
+          "Taze dolum ve hava kanallı kırılmaz paketleme yapılıyor. 3 saat dolduğunda (veya yönetici erken onaylarsa) otomatik kargoya verilecektir.",
+        completed: true,
+      },
+      {
+        stage: "shipped",
+        title: "Kargoya Verildi",
+        location: `${ORIGIN_NAME} → ${resolvedCity}`,
+        timestamp: `Planlanan Çıkış: ${shipAtFormatted}`,
+        description: `Mesafe ~${logistics.distanceKm} km • Şehirlerarası otobüs/karayolu yolculuğu ~${logistics.busDurationLabel} (${logistics.restStopsCount} mola dahil).`,
+        completed: false,
+      },
+      {
+        stage: "delivered",
+        title: "Teslim Edildi",
+        location: `${resolvedDistrict} / ${resolvedCity}`,
+        timestamp: `Tahmini Varış: ${arrivalFormatted}`,
+        description:
+          "Şehirlerarası ulaşım ve +2 saat şube dağıtımı sonrası imza karşılığı teslimat.",
+        completed: false,
+      },
+    ];
+
+    const enrichedOrder: OrderRecord = {
+      ...order,
+      createdAt: nowFormatted,
+      estimatedDelivery: logistics.estimatedArrivalLabel,
+      stage: "preparing",
+      originCity: ORIGIN_NAME,
+      distanceKm: logistics.distanceKm,
+      prepMinutes: logistics.prepMinutes,
+      busTravelMinutes: logistics.busTravelMinutes,
+      shipAt: logistics.shipAtIso,
+      estimatedArrivalAt: logistics.estimatedArrivalIso,
+      earlyShippedByAdmin: false,
+      events: enrichedEvents,
+    };
+
     await pool.query(
       `
       INSERT INTO orders (
@@ -54,35 +134,54 @@ export async function POST(request: NextRequest) {
         tracking_code,
         stage,
         total_amount,
+        origin_city,
+        distance_km,
+        prep_minutes,
+        bus_travel_minutes,
+        ship_at,
+        estimated_arrival_at,
+        early_shipped_by_admin,
         items,
         events
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16::jsonb)
+      VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+        $15, $16, $17, $18, $19, $20, FALSE, $21::jsonb, $22::jsonb
+      )
       ON CONFLICT (order_number) DO NOTHING
       `,
       [
-        order.orderNumber,
+        enrichedOrder.orderNumber,
         user.id,
-        order.createdAt,
-        order.estimatedDelivery,
-        order.customerName,
-        order.email,
-        order.phone,
-        order.city,
-        order.addressMasked,
-        order.paymentMethod,
-        order.carrier,
-        order.trackingCode,
-        order.stage,
-        Math.round(order.totalAmount),
-        JSON.stringify(order.items),
-        JSON.stringify(order.events),
+        enrichedOrder.createdAt,
+        enrichedOrder.estimatedDelivery,
+        enrichedOrder.customerName,
+        enrichedOrder.email,
+        enrichedOrder.phone,
+        enrichedOrder.city,
+        enrichedOrder.addressMasked,
+        enrichedOrder.paymentMethod,
+        enrichedOrder.carrier,
+        enrichedOrder.trackingCode,
+        enrichedOrder.stage,
+        Math.round(enrichedOrder.totalAmount),
+        ORIGIN_NAME,
+        logistics.distanceKm,
+        logistics.prepMinutes,
+        logistics.busTravelMinutes,
+        logistics.shipAtIso,
+        logistics.estimatedArrivalIso,
+        JSON.stringify(enrichedOrder.items),
+        JSON.stringify(enrichedOrder.events),
       ]
     );
 
     // 1. Auto-issue Turkish E-Arşiv invoice (%1 food VAT)
-    const invoiceNumber = order.orderNumber.replace(/^ATA-|^OLEA-/, "FAT-");
-    const totalAmount = Math.round(order.totalAmount);
+    const invoiceNumber = enrichedOrder.orderNumber.replace(
+      /^ATA-|^OLEA-/,
+      "FAT-"
+    );
+    const totalAmount = Math.round(enrichedOrder.totalAmount);
     const taxAmount = Math.max(1, Math.round(totalAmount * 0.01));
     const subtotalAmount = Math.max(0, totalAmount - taxAmount);
 
@@ -97,10 +196,10 @@ export async function POST(request: NextRequest) {
       `,
       [
         invoiceNumber,
-        order.orderNumber,
-        order.customerName,
-        order.email,
-        order.addressMasked,
+        enrichedOrder.orderNumber,
+        enrichedOrder.customerName,
+        enrichedOrder.email,
+        enrichedOrder.addressMasked,
         subtotalAmount,
         taxAmount,
         totalAmount,
@@ -108,15 +207,6 @@ export async function POST(request: NextRequest) {
     );
 
     // 2. Save shipping address into addresses directory
-    const [cityFallback, districtFallback] = order.city
-      .split("/")
-      .map((s) => s.trim());
-    const resolvedCity = body.shippingAddress?.city || cityFallback || "İstanbul";
-    const resolvedDistrict =
-      body.shippingAddress?.district || districtFallback || "Merkez";
-    const resolvedAddress =
-      body.shippingAddress?.fullAddress || order.addressMasked;
-
     await pool.query(
       `
       INSERT INTO addresses (
@@ -126,9 +216,9 @@ export async function POST(request: NextRequest) {
       `,
       [
         user.id,
-        order.customerName,
-        order.email,
-        order.phone,
+        enrichedOrder.customerName,
+        enrichedOrder.email,
+        enrichedOrder.phone,
         resolvedCity,
         resolvedDistrict,
         resolvedAddress,
@@ -136,7 +226,7 @@ export async function POST(request: NextRequest) {
     );
 
     // 3. Decrement inventory stock and increment sold_count for ordered items
-    for (const item of order.items) {
+    for (const item of enrichedOrder.items) {
       await pool.query(
         `
         UPDATE inventory
@@ -150,7 +240,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { ok: true, order, invoiceNumber },
+      { ok: true, order: enrichedOrder, invoiceNumber },
       { status: 201 }
     );
   } catch (err) {

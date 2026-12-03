@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { DbOrderRow, ensureSchema, getPool, rowToOrderRecord } from "@/lib/db";
+import {
+  DbOrderRow,
+  ensureSchema,
+  getPool,
+  ORDER_SELECT_COLUMNS,
+  syncOrdersAutoShip,
+} from "@/lib/db";
 import { DAILY_QUOTA_LIMIT } from "@/lib/quota";
 
 export interface AdminInventoryItem {
@@ -140,10 +146,7 @@ export async function GET() {
     ),
     pool.query<DbOrderRow>(
       `
-      SELECT
-        order_number, created_at_label, estimated_delivery, customer_name,
-        email, phone, city, address_masked, payment_method, carrier,
-        tracking_code, stage, total_amount, items, events
+      SELECT ${ORDER_SELECT_COLUMNS}
       FROM orders
       ORDER BY created_at DESC
       LIMIT 100
@@ -224,7 +227,7 @@ export async function GET() {
     ),
   ]);
 
-  const orders = ordersRes.rows.map(rowToOrderRecord);
+  const orders = await syncOrdersAutoShip(ordersRes.rows);
   const liveOrdersRevenue = orders.reduce((sum, o) => sum + o.totalAmount, 0);
 
   const inventory: AdminInventoryItem[] = inventoryRes.rows.map((r) => ({
